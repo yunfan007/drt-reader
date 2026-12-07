@@ -49,19 +49,20 @@ public static class PrtCapabilities
         "本渲染器声明 DRT v" + SpecificationVersion + " CORE 等级。\n" +
         "已实现：全部 CORE 项（附录 E.1）；" +
         "超出 CORE 已实现：章节编号与交叉引用、引用注册表、声明式表格（合并 / 表头分组 / 表尾 / 双向转换 / 单元格寻址）、" +
-        "布局块、主题定制、术语链接、脚注、figure、任务清单、info / tip / result / task 语义块、equation（源码按 11.2 降级为代码块）。\n" +
+        "布局块、主题定制、术语链接、脚注、figure、任务清单、info / tip / result / task 语义块、" +
+        "equation 的 LaTeX 子集排版（分式、根式、上下标、希腊字母、矩阵、cases、aligned；未识别命令按原文保留）、" +
+        "chart（bar / line / pie）、行内公式 [[math]] 随文排版、附件存储区（8.6 的解析 / 原样保存 / 导出）。\n" +
         "计算能力（COMP 章条款）：`::: run` 与 `::: func` 的 DJA 解释执行、输出指令 `[[output:ID]]` 与输出模型、" +
         "附录 B 全部 57 个白名单函数（含日期时间与集合变换）、伪内存与指针与内存池（13.12）、" +
         "自定义类与实例与方法调用（13.13）、交互组件 button / input / select / checkbox 与 click / change / submit 事件（15.8–15.10）、" +
         "资源上限与指令预算（18.1）。\n" +
-        "未实现：EXT 的图表 chart、行内公式 [[math]]、附件存储区（8.6）、equation 的 LaTeX 排版——" +
-        "按 21.3 的递增规则，EXT 项未全在位，故不声明 EXT，也不按等级声明 COMP；" +
-        "DSL 层（lang=\"psl\"）、不安全块（unsafe=true）、Win32 桥接层同样未实现。\n" +
+        "未实现：附件在正文中的 URL 自动解析（图 `src` 仍按文件路径加载）、完整 LaTeX 命令集（仅最小子集）、" +
+        "DSL 层（lang=\"psl\"）、不安全块（unsafe=true）、Win32 桥接层；按 21.3 的递增规则，不声明 EXT 等级，也不按等级声明 COMP。\n" +
         "已知限制：DJA 计算默认关闭（标准 12 章末），本阅读器在打开文档时显式启用；" +
         "`::: set` / `::: if` / `::: loop` 不是标准构造，解析时报 PRT0021；`{{ }}` 按字面文本输出（12 章首）；" +
         "输出目标只有 HTML / 纯文本 / Markdown，HTML 导出中的交互组件为静态控件（不响应点击）。\n" +
         "语法识别层已对齐 DRT v6.2：首行 `<DocType=DRT>`（旧 `<DocType=PRT>` 兼容接受并提示）、`lang=\"pja\"`（旧值 `prt` 等价）、" +
         "DJA 的 `#` 行注释与 `<-- … -->` 块注释、`::: class` 类块围栏；解析前按 5.1 做 NFC 规范化。" +
         "已知未对齐项为转译目标唯一性（20.0 / 20.13：本实现直接解释 DJA 指令流，不经转译目标）。\n" +
-        "符合性测试套件：DRT-Reader 启动自检（--selftest，252 项；含附录 D.1 最小合规文档、白名单、伪内存、类与交互组件用例）。";
+        "符合性测试套件：DRT-Reader 启动自检（--selftest，263 项；含附录 D.1 最小合规文档、白名单、伪内存、类与交互组件用例）。";
 }

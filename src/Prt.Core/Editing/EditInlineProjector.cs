@@ -200,6 +200,13 @@ public static class EditInlineProjector
                     kbd.Keys)));
                 return true;
 
+            case MathInline math:
+                target.Add(EditInline.NewToken(new EditToken(
+                    EditTokenKind.Math,
+                    "[[math:" + math.Source + "]]",
+                    math.Source)));
+                return true;
+
             case ContentsInline contents:
                 target.Add(EditInline.NewToken(new EditToken(
                     EditTokenKind.Contents,

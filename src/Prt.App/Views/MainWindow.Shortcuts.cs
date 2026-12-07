@@ -1,6 +1,7 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
 using Prt.App.Services;
 using Microsoft.Win32;
 using StructLayoutKind = System.Runtime.InteropServices.LayoutKind;
@@ -151,6 +152,11 @@ public partial class MainWindow : Window
                 case Key.W:
                     e.Handled = true;
                     CloseActiveTab();
+                    break;
+
+                case Key.F when shift:
+                    e.Handled = true;
+                    ActiveView?.ShowSourceFind();
                     break;
 
                 case Key.F:

@@ -1,4 +1,5 @@
 using Prt.App.Services;
+using Prt.Core.Storage;
 
 namespace Prt.App.Models;
 
@@ -21,6 +22,12 @@ public sealed class DocumentTab
 
     /// <summary>当前文本内容。</summary>
     public string Text { get; set; } = string.Empty;
+
+    /// <summary>附件区原始字节（含起始标记；没有附件时为 null）。保存时原样接回文末。</summary>
+    public byte[]? AttachmentRegion { get; set; }
+
+    /// <summary>解析出的附件表（只读；不参与正文渲染）。</summary>
+    public IReadOnlyList<AttachmentFile> Attachments { get; set; } = Array.Empty<AttachmentFile>();
 
     /// <summary>自上次保存以来是否有修改。</summary>
     public bool IsDirty { get; set; }

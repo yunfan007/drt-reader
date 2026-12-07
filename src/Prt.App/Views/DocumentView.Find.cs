@@ -44,6 +44,7 @@ public partial class DocumentView : UserControl
 
     public void ShowFind(bool replace)
     {
+        SourceFindBar.Visibility = Visibility.Collapsed;
         FindBar.Visibility = Visibility.Visible;
 
         var replaceVisibility = replace ? Visibility.Visible : Visibility.Collapsed;

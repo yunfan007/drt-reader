@@ -21,6 +21,13 @@ public partial class DocumentView : UserControl
 {
     // ─────────────────────────────── 解析与渲染 ───────────────────────────────
 
+    /// <summary>
+    /// 惰性渲染的顶层块数阈值：达到即走「首屏惰性 + 后台分批补载」，否则一次成型。
+    /// 取 150：既有参考阈值（<see cref="ProgressiveBlockThreshold"/> = 300）偏保守，
+    /// 中等偏大的文档（每块渲染开销可观）用一次整篇布局仍会卡；降到 150 后此类文档也受惰性保护。
+    /// </summary>
+    private const int LazyRenderTopLevelThreshold = 150;
+
     /// <summary>渲染管线代数：每次启动新解析周期递增，惰性补载据此识别「已被更新的周期取代」。</summary>
     private int _renderGeneration;
 

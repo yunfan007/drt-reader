@@ -35,6 +35,26 @@
             </StackPanel>
         </Border>
 
+        <!-- 源码面独立查找条（Ctrl+Shift+F；与文档查找条互斥显示） -->
+        <Border x:Name="SourceFindBar"
+                Grid.Row="0"
+                Visibility="Collapsed"
+                Background="{DynamicResource App.PanelBg}"
+                BorderBrush="{DynamicResource App.Border}"
+                BorderThickness="0,0,0,1"
+                Padding="12,8">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="源码查找" VerticalAlignment="Center"
+                           Foreground="{DynamicResource App.SubtleText}" Margin="0,0,8,0" />
+                <TextBox x:Name="SourceFindBox" Width="220" VerticalAlignment="Center" />
+                <TextBlock x:Name="SourceFindCountText" VerticalAlignment="Center" Margin="8,0,0,0"
+                           Foreground="{DynamicResource App.SubtleText}" Text="" />
+                <Button Content="上一个" Click="OnSourceFindPrevClick" Margin="16,0,6,0" />
+                <Button Content="下一个" Click="OnSourceFindNextClick" Margin="0,0,6,0" />
+                <Button Content="关闭" Click="OnSourceFindCloseClick" />
+            </StackPanel>
+        </Border>
+
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="EditorColumn" Width="*" MinWidth="0" />

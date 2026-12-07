@@ -317,6 +317,7 @@ public sealed class PlainTextRenderer
                 _sb.Append(o.Executed ? o.Value ?? string.Empty : "output:" + o.PortId);
                 break;
             case CodeInline c: _sb.Append(c.Text); break;
+            case MathInline m: _sb.Append('$').Append(m.Source).Append('$'); break;
             case EmphasisInline e: AppendInlines(e.Children); break;
             case StrikeInline s: AppendInlines(s.Children); break;
             case HighlightInline h: AppendInlines(h.Children); break;

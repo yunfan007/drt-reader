@@ -239,6 +239,58 @@ public partial class MainWindow : Window
     private void OnExportPlainTextClick(object sender, RoutedEventArgs e) =>
         RunGuarded(nameof(ExportAsAsync), () => ExportAsAsync("text"));
 
+    /// <summary>
+    /// 导出内嵌附件（8.6）：逐个写到用户选择的目录；不改动源文档，也不解压 / 执行任何载荷。
+    /// </summary>
+    private void OnExportAttachmentsClick(object sender, RoutedEventArgs e)
+    {
+        var entry = ActiveEntry;
+        if (entry is null || entry.Model.Attachments.Count == 0)
+        {
+            SetStatus("当前文档没有内嵌附件。");
+            return;
+        }
+
+        var dialog = new OpenFolderDialog
+        {
+            Title = "选择附件导出目录",
+            Multiselect = false,
+        };
+        if (dialog.ShowDialog(this) != true)
+        {
+            return;
+        }
+
+        try
+        {
+            var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var attachment in entry.Model.Attachments)
+            {
+                var name = Path.GetFileName(attachment.Name);
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    name = "attachment";
+                }
+
+                var target = Path.Combine(dialog.FolderName, name);
+                var stem = Path.GetFileNameWithoutExtension(name);
+                var extension = Path.GetExtension(name);
+                for (var index = 2; !used.Add(target) || File.Exists(target); index++)
+                {
+                    target = Path.Combine(dialog.FolderName, stem + "-" + index + extension);
+                }
+
+                FileService.WriteBytes(target, attachment.Data);
+            }
+
+            SetStatus($"已导出 {entry.Model.Attachments.Count} 个附件到：{dialog.FolderName}");
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "导出附件失败：\n" + ex.Message, "DRT 阅读器", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
     private void OnPrintClick(object sender, RoutedEventArgs e) =>
         RunGuarded(nameof(OnPrintClick), async () =>
         {

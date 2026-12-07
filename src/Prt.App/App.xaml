@@ -14,6 +14,9 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="Theming/WinUi3Styles.xaml" />
+                <ResourceDictionary Source="Theming/WinUi3Styles.Part2.xaml" />
+                <ResourceDictionary Source="Theming/WinUi3Styles.Part3.xaml" />
+                <ResourceDictionary Source="Theming/WinUi3Styles.Part4.xaml" />
                 <ResourceDictionary Source="Theming/Brand.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>

@@ -71,6 +71,9 @@ internal sealed class StructureResolver
                 case FigureBlock f when !string.IsNullOrWhiteSpace(f.Id):
                     RegisterBlock(f.Id!, f, ReferenceTargetKind.Figure, block.Line, block.Column);
                     break;
+                case ChartBlock c when !string.IsNullOrWhiteSpace(c.Id):
+                    RegisterBlock(c.Id!, c, ReferenceTargetKind.Figure, block.Line, block.Column);
+                    break;
                 case EquationBlock e when !string.IsNullOrWhiteSpace(e.Id):
                     RegisterBlock(e.Id!, e, ReferenceTargetKind.Equation, block.Line, block.Column);
                     break;
@@ -207,6 +210,10 @@ internal sealed class StructureResolver
 
                 case FigureBlock figure:
                     figure.AssignedNumber = (++_figureCounter).ToString(CultureInfo.InvariantCulture);
+                    break;
+
+                case ChartBlock chart:
+                    chart.AssignedNumber = (++_figureCounter).ToString(CultureInfo.InvariantCulture);
                     break;
 
                 case EquationBlock equation:

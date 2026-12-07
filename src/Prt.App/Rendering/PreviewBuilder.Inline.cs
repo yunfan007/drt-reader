@@ -29,7 +29,7 @@ internal sealed partial class PreviewBuilder
 
     /// <summary>是否为"平面"行内（文字 / 字面量 / 行内代码 / 强调）。</summary>
     private static bool IsPlainInline(PrtInline inline)
-        => inline is TextInline or LiteralInline or CodeInline or EmphasisInline;
+        => inline is TextInline or LiteralInline or CodeInline or MathInline or EmphasisInline;
 
     /// <summary>文字 / 字面量 / 行内代码 / 强调：直接产出一个 Run 或 Span 的"平面"行内。</summary>
     private void TryAppendPlainInlineCore(InlineCollection target, PrtInline inline)
@@ -52,6 +52,14 @@ internal sealed partial class PreviewBuilder
                     Background = _style.CodeBackground,
                     Foreground = _style.CodeText,
                 });
+                break;
+
+            case MathInline math:
+                target.Add(MathFormatter.Build(
+                    math.Source,
+                    _style.BodyFontSize,
+                    _style.Text,
+                    new FontFamily("Cambria Math, Segoe UI Symbol, " + _style.MonoFamily.Source)));
                 break;
 
             case EmphasisInline emphasis:

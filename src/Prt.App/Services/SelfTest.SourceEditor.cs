@@ -24,6 +24,7 @@ internal static partial class SelfTest
         runner.Check("源码编辑器：CaretIndex 与 CaretOffset 同步并钳制", () => SourceEditorCase4());
         runner.Check("源码编辑器：容器围栏与章节产生折叠区", () => SourceEditorCase5());
         runner.Check("源码编辑器：选区替换保留一步撤销", () => SourceEditorCase6());
+        runner.Check("源码编辑器：括号配对高亮跨行跨块查找", () => SourceEditorCase7());
     }
 
     /// <summary>用例 1：行号栏默认开、高亮定义是随程序内嵌的 DRT。</summary>
@@ -167,5 +168,32 @@ internal static partial class SelfTest
         }
 
         return "aZc → 撤销 → abc";
+    }
+
+    /// <summary>用例 7：同型括号成对扫描，跨换行也成立；异型括号不打断。</summary>
+    private static string SourceEditorCase7()
+    {
+        var editor = new DrtSourceEditor { Text = "a(b[c\nd]e)f" };
+        if (editor.FindMatchingBracketForTest(1) != 9)
+        {
+            throw new InvalidOperationException($"左圆括号应配到偏移 9，实际 {editor.FindMatchingBracketForTest(1)}");
+        }
+
+        if (editor.FindMatchingBracketForTest(3) != 7)
+        {
+            throw new InvalidOperationException($"左方括号应配到偏移 7，实际 {editor.FindMatchingBracketForTest(3)}");
+        }
+
+        if (editor.FindMatchingBracketForTest(9) != 1)
+        {
+            throw new InvalidOperationException("从右括号反查左括号失败");
+        }
+
+        if (new DrtSourceEditor { Text = "(未闭合" }.FindMatchingBracketForTest(0) != -1)
+        {
+            throw new InvalidOperationException("未闭合括号应返回 -1");
+        }
+
+        return "圆括号 1↔9、方括号 3↔7（跨行），未闭合返回 -1";
     }
 }

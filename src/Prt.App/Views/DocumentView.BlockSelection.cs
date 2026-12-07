@@ -328,9 +328,81 @@ public partial class DocumentView : UserControl
         return PasteAfterBlock(target);
     }
 
-    /// <summary>就地提高 / 降低全部选中块的层级（每块各自整块缩进；一次编辑 = 一步撤销）。</summary>
-    internal bool IndentSelectedBlocks(bool deeper)
+    /// <summary>
+    /// 把 Shift 连选的多个**顶层普通段落**合并成一段（跨块选择合并）。
+    /// <para>
+    /// 只接受顶层段落：标题 / 列表 / 容器 / 结构块的合并会改变层级或语义，宁可不做也不猜。
+    /// 合并方式是把各段源码用**一个空格**连接，保留每段自己的行内标记；一次整替换 = 一步撤销。
+    /// </para>
+    /// </summary>
+    internal bool MergeSelectedBlocks()
     {
+        var ordered = OrderedSelection();
+        if (ordered.Count < 2)
+        {
+            StatusMessage?.Invoke(this, Localizer.T("reason.merge.selectionnone"));
+            return false;
+        }
+
+        foreach (var block in ordered)
+        {
+            if (block is not ParagraphBlock
+                || (TryFindParent(block, out var parent) && parent is not null))
+            {
+                StatusMessage?.Invoke(this, Localizer.T("reason.merge.selectionkind"));
+                return false;
+            }
+        }
+
+        var flattened = FlattenedBlocks();
+        var positions = ordered
+            .Select(block => flattened.FindIndex(candidate => ReferenceEquals(candidate, block)))
+            .OrderBy(index => index)
+            .ToList();
+        if (positions[0] < 0)
+        {
+            StatusMessage?.Invoke(this, Localizer.T("reason.selection.norange"));
+            return false;
+        }
+
+        for (var i = 1; i < positions.Count; i++)
+        {
+            if (positions[i] != positions[i - 1] + 1)
+            {
+                StatusMessage?.Invoke(this, Localizer.T("reason.merge.selectionnotadjacent"));
+                return false;
+            }
+        }
+
+        var spans = new List<(int Start, int End)>();
+        foreach (var block in ordered)
+        {
+            if (!TryGetBlockSourceSpan(block, out var start, out var end))
+            {
+                StatusMessage?.Invoke(this, Localizer.T("reason.merge.norange"));
+                return false;
+            }
+
+            spans.Add((start, end));
+        }
+
+        spans.Sort((left, right) => left.Start.CompareTo(right.Start));
+        var text = Editor.Text;
+        var pieces = new List<string>(spans.Count);
+        foreach (var (start, end) in spans)
+        {
+            pieces.Add(text[start..end].Trim());
+        }
+
+        var updated = string.Concat(
+            text.AsSpan(0, spans[0].Start),
+            string.Join(" ", pieces),
+            text.AsSpan(spans[^1].End));
+        return ApplyBatchText(updated, Localizer.T("status.merge.selection", ordered.Count));
+    }
+
+    /// <summary>就地提高 / 降低全部选中块的层级（每块各自整块缩进；一次编辑 = 一步撤销）。</summary>
+    internal bool IndentSelectedBlocks(bool deeper)    {
         var ordered = OrderedSelection();
         if (ordered.Count == 0)
         {

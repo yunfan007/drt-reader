@@ -1,7 +1,10 @@
-using System.Windows;
+﻿using System.Windows;
+using System.Windows.Media;
 using System.Windows.Threading;
 using ICSharpCode.AvalonEdit;
+using ICSharpCode.AvalonEdit.Document;
 using ICSharpCode.AvalonEdit.Folding;
+using ICSharpCode.AvalonEdit.Rendering;
 using Prt.App.Theming;
 using WpfTextWrapping = System.Windows.TextWrapping;
 
@@ -36,6 +39,7 @@ public class DrtSourceEditor : TextEditor
 
     private readonly FoldingManager _foldingManager;
     private readonly DispatcherTimer _foldingTimer;
+    private readonly BracketHighlightRenderer _bracketRenderer;
 
     /// <summary>选择变化（TextBox 口径的事件名）。</summary>
     public event EventHandler? SelectionChanged;
@@ -54,6 +58,9 @@ public class DrtSourceEditor : TextEditor
         SyntaxHighlighting = DrtSourceHighlighting.Definition;
 
         _foldingManager = FoldingManager.Install(TextArea);
+        _bracketRenderer = new BracketHighlightRenderer(TextArea.TextView);
+        TextArea.TextView.BackgroundRenderers.Add(_bracketRenderer);
+        TextArea.Caret.PositionChanged += (_, _) => UpdateBracketHighlight();
         _foldingTimer = new DispatcherTimer(DispatcherPriority.Background)
         {
             Interval = TimeSpan.FromMilliseconds(350),
@@ -66,6 +73,15 @@ public class DrtSourceEditor : TextEditor
 
         TextChanged += (_, _) =>
         {
+            // 文档变短时，旧折叠区间的末端可能已越过新文末；折叠边距会在下一次布局里
+            // 拿这个越界偏移去查行号并抛 ArgumentOutOfRangeException。先在文本变更的
+            // 同一轮里重建折叠，避免把越界区间留给布局线程。
+            if (Document is not null &&
+                _foldingManager.AllFoldings.Any(f => f.EndOffset > Document.TextLength))
+            {
+                UpdateFoldings();
+            }
+
             _foldingTimer.Stop();
             _foldingTimer.Start();
         };
@@ -116,6 +132,92 @@ public class DrtSourceEditor : TextEditor
         DrtFoldingStrategy.UpdateFoldings(_foldingManager, Document);
     }
 
+    /// <summary>光标停在括号上（或紧邻括号）时，高亮它与配对括号；找不到配对只高亮当前括号。</summary>
+    private void UpdateBracketHighlight()
+    {
+        if (Document is null)
+        {
+            _bracketRenderer.Set(null, null);
+            return;
+        }
+
+        var text = Document.Text;
+        var offset = Math.Clamp(CaretOffset, 0, text.Length);
+        var position = offset < text.Length && IsBracket(text[offset])
+            ? offset
+            : offset > 0 && IsBracket(text[offset - 1]) ? offset - 1 : -1;
+
+        if (position < 0)
+        {
+            _bracketRenderer.Set(null, null);
+            return;
+        }
+
+        var match = FindMatchingBracket(text, position);
+        _bracketRenderer.Set(position, match < 0 ? null : match);
+    }
+
+    private static bool IsBracket(char c) => c is '(' or ')' or '[' or ']' or '{' or '}';
+
+    /// <summary>自检用：返回与给定偏移处括号配对的另一个偏移；不配对返回 -1。</summary>
+    internal int FindMatchingBracketForTest(int position)
+        => Document is null || position < 0 || position >= Document.TextLength
+            ? -1
+            : FindMatchingBracket(Document.Text, position);
+
+    /// <summary>按同类型配对扫描；跨行、跨块都算，遇到不配对的异型括号不打断。</summary>
+    private static int FindMatchingBracket(string text, int position)
+    {
+        var open = text[position];
+        var close = open switch
+        {
+            '(' => ')',
+            '[' => ']',
+            '{' => '}',
+            ')' => '(',
+            ']' => '[',
+            '}' => '{',
+            _ => '\0',
+        };
+        if (close == '\0')
+        {
+            return -1;
+        }
+
+        var forward = open is '(' or '[' or '{';
+        var depth = 0;
+        if (forward)
+        {
+            for (var i = position; i < text.Length; i++)
+            {
+                if (text[i] == open)
+                {
+                    depth++;
+                }
+                else if (text[i] == close && --depth == 0)
+                {
+                    return i;
+                }
+            }
+        }
+        else
+        {
+            for (var i = position; i >= 0; i--)
+            {
+                if (text[i] == open)
+                {
+                    depth++;
+                }
+                else if (text[i] == close && --depth == 0)
+                {
+                    return i;
+                }
+            }
+        }
+
+        return -1;
+    }
+
     /// <summary>Ctrl+G 跳行；Ctrl+滚轮缩放。其余按键留给上层（查找、保存、命令分发）。</summary>
     private void OnEditorPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
@@ -156,4 +258,50 @@ public class DrtSourceEditor : TextEditor
 
     private static System.Windows.Media.Brush? ThemeBrush(string key)
         => Application.Current?.TryFindResource(key) as System.Windows.Media.Brush;
+
+    /// <summary>括号配对高亮：在字符背景层画两个 1px 方框（不改变选区与文本）。</summary>
+    private sealed class BracketHighlightRenderer : IBackgroundRenderer
+    {
+        private readonly TextView _view;
+        private readonly Pen _pen;
+        private TextSegment? _open;
+        private TextSegment? _close;
+
+        internal BracketHighlightRenderer(TextView view)
+        {
+            _view = view;
+            var brush = ThemeBrush(AppPalette.ResourceKeys.Accent) ?? Brushes.DodgerBlue;
+            _pen = new Pen(brush, 1);
+            _pen.Freeze();
+        }
+
+        public KnownLayer Layer => KnownLayer.Selection;
+
+        internal void Set(int? openOffset, int? closeOffset)
+        {
+            _open = openOffset is null or < 0 ? null : new TextSegment { StartOffset = openOffset.Value, Length = 1 };
+            _close = closeOffset is null or < 0 ? null : new TextSegment { StartOffset = closeOffset.Value, Length = 1 };
+            _view.InvalidateLayer(Layer);
+        }
+
+        public void Draw(TextView textView, DrawingContext drawingContext)
+        {
+            DrawSegment(textView, drawingContext, _open);
+            DrawSegment(textView, drawingContext, _close);
+        }
+
+        private void DrawSegment(TextView textView, DrawingContext drawingContext, TextSegment? segment)
+        {
+            if (segment is null || segment.StartOffset < 0 || segment.EndOffset > textView.Document.TextLength)
+            {
+                return;
+            }
+
+            foreach (var rect in BackgroundGeometryBuilder.GetRectsForSegment(textView, segment))
+            {
+                drawingContext.DrawRectangle(null, _pen, new Rect(rect.Left, rect.Top, rect.Width, rect.Height));
+            }
+        }
+    }
 }
+

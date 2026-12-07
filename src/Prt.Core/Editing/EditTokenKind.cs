@@ -30,4 +30,7 @@ public enum EditTokenKind
 
     /// <summary>日期字面量 `@YYYY-MM-DD`（COMP 不支持，按字面保留）。</summary>
     DateLiteral,
+
+    /// <summary>行内公式 `[[math:LaTeX]]`（标准 8.4）。</summary>
+    Math,
 }

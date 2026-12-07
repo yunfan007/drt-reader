@@ -44,11 +44,11 @@ public partial class MainWindow : Window
     /// 某个方法的花括号，于是把"下一段 UI 代码"误判成后台体——D-15 的两次误报就是这么来的）。
     /// </para>
     /// </summary>
-    private static Task<string> ReadOffThreadAsync(string path)
+    private static Task<DocumentFileContent> ReadOffThreadAsync(string path)
     {
         return Task.Run(() =>
         {
-            return FileService.ReadAllText(path);
+            return FileService.ReadDocument(path);
         });
     }
 
@@ -116,12 +116,14 @@ public partial class MainWindow : Window
             // 注意：`Task.Run` 收在独立方法里——本方法在 await 之后要写控件（`new DocumentTab { Text = … }`），
             // 把后台入口与 UI 写入放在同一方法里，会让"这段是后台线程体"这种静态判读变得不可靠
             //（D-15 的抽样即按此口径，人工复核也更容易看错）。
-            var text = await ReadOffThreadAsync(fullPath);
+            var content = await ReadOffThreadAsync(fullPath);
 
             var model = new DocumentTab
             {
                 FilePath = fullPath,
-                Text = text,
+                Text = content.Text,
+                AttachmentRegion = content.AttachmentRegion,
+                Attachments = content.Attachments,
                 FileFormat = Path.GetExtension(fullPath).Equals(".md", StringComparison.OrdinalIgnoreCase)
                     ? DocumentFileFormat.Markdown
                     : DocumentFileFormat.Prt,
@@ -133,7 +135,9 @@ public partial class MainWindow : Window
             }
 
             AddTab(model);
-            SetStatus("已打开：" + fullPath);
+            SetStatus(content.Attachments.Count == 0
+                ? "已打开：" + fullPath
+                : $"已打开：{fullPath}（含 {content.Attachments.Count} 个内嵌附件）");
             return true;
         }
         catch (UnauthorizedAccessException ex)
@@ -244,7 +248,7 @@ public partial class MainWindow : Window
         {
             // 只有真的执行了才更新界面状态：SRT 返回未执行时 FileService 会抛，
             // 界面上就不会出现"标签已变干净、但磁盘上还是旧内容"的假象（3.8 ③ 不得静默成功）。
-            FileService.WriteAllText(path, entry.View.Text);
+            FileService.WriteDocument(path, entry.View.Text, entry.Model.AttachmentRegion);
             entry.Model.FilePath = path;
             entry.Model.IsDirty = false;
             entry.View.MarkClean();
@@ -305,7 +309,10 @@ public partial class MainWindow : Window
         // 重复申报会让一次「重新载入」走两遍裁决。
         try
         {
-            entry.View.Reload(FileService.ReadAllText(entry.Model.FilePath));
+            var content = FileService.ReadDocument(entry.Model.FilePath!);
+            entry.Model.AttachmentRegion = content.AttachmentRegion;
+            entry.Model.Attachments = content.Attachments;
+            entry.View.Reload(content.Text);
             entry.HeaderText.Text = entry.Model.DisplayTitle;
             SetStatus("已重新载入：" + entry.Model.FilePath);
             UpdateWindowTitle();

@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text;
 using Perisc.Safety;
+using Prt.Core.Storage;
 
 namespace Prt.App.Services;
 
@@ -35,7 +36,12 @@ internal static class FileService
     /// BOM 不算首行内容，也不参与行列计数。
     /// </para>
     /// </summary>
-    public static string ReadAllText(string path)
+    public static string ReadAllText(string path) => ReadDocument(path).Text;
+
+    /// <summary>
+    /// 读取文档正文与附件区（8.6）。附件区不参与正文解析，字节原样保留，保存时接回文末。
+    /// </summary>
+    public static DocumentFileContent ReadDocument(string path)
     {
         var result = SafeRuntime.File.ReadBytes(path, "读取 PRT 文档");
         if (!result.Executed)
@@ -45,22 +51,25 @@ internal static class FileService
         }
 
         var bytes = result.Value ?? Array.Empty<byte>();
+        var regionStart = AttachmentStore.FindRegionStart(bytes);
+        var body = regionStart >= 0 ? bytes[..regionStart] : bytes;
+        var region = regionStart >= 0 ? bytes[regionStart..] : null;
 
-        // E_ENCODING：字节不是合法 UTF-8 时致命，不得猜编码。
-        if (!IsValidUtf8(bytes))
+        // 剥离 BOM（若有）。
+        var utf8WithBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+        if (body.Length >= 3 && body[0] == 0xEF && body[1] == 0xBB && body[2] == 0xBF)
+        {
+            body = body[3..];
+        }
+
+        // E_ENCODING：正文不是合法 UTF-8 时致命，不得猜编码；附件载荷不参与编码判断。
+        if (!IsValidUtf8(body))
         {
             throw new InvalidDataException(
                 "文件编码不是有效的 UTF-8（E_ENCODING）：" + path);
         }
 
-        // 剥离 BOM（若有）。
-        var utf8WithBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
-        if (bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF)
-        {
-            bytes = bytes[3..];
-        }
-
-        var text = utf8WithBom.GetString(bytes);
+        var text = utf8WithBom.GetString(body);
 
         // E_DOCHEAD：第一行必须逐字节是 <DocType=DRT>（5.2：行内不得出现其他字符）。
         // 只剥掉 Windows 换行带来的 CR，**不** Trim——首尾空白本身就是「其他字符」，
@@ -80,7 +89,23 @@ internal static class FileService
                 "文档第一行必须是 <DocType=DRT>（E_DOCHEAD）：" + path);
         }
 
-        return text;
+        var attachments = Array.Empty<AttachmentFile>();
+        if (region is not null)
+        {
+            if (!AttachmentStore.TryParse(region, out var parsed, out var error))
+            {
+                throw new InvalidDataException("附件区格式错误（E_LEX）：" + error);
+            }
+
+            attachments = parsed.ToArray();
+        }
+
+        return new DocumentFileContent
+        {
+            Text = text,
+            AttachmentRegion = region,
+            Attachments = attachments,
+        };
     }
 
     /// <summary>判断字节序列是否为合法的 UTF-8 编码。</summary>
@@ -162,25 +187,61 @@ internal static class FileService
     /// 直接申报「创建目录」（对象按前缀匹配，同目录的后续写入复用同一份许可）即可。
     /// </para>
     /// </summary>
-    public static void WriteAllText(string path, string text)
+    public static void WriteAllText(string path, string text) => WriteDocument(path, text, null);
+
+    /// <summary>
+    /// 写正文并在末尾原样接回附件区（8.6）。附件区不重新排版、不重算大小，
+    /// 保证"另存 = 正文按编辑器 + 附件逐字节不变"。
+    /// </summary>
+    public static void WriteDocument(string path, string text, byte[]? attachmentRegion)
     {
-        var directory = Path.GetDirectoryName(Path.GetFullPath(path));
-        if (!string.IsNullOrEmpty(directory))
+        EnsureDirectory(path);
+        var body = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(text);
+        byte[] bytes;
+        if (attachmentRegion is { Length: > 0 })
         {
-            var created = SafeRuntime.File.CreateDirectory(directory, "创建文档所在目录");
-            if (!created.Executed)
-            {
-                throw new UnauthorizedAccessException(
-                    "安全模块未许可创建目录（" + created.Code + "）：" + created.Detail);
-            }
+            bytes = new byte[body.Length + attachmentRegion.Length];
+            Buffer.BlockCopy(body, 0, bytes, 0, body.Length);
+            Buffer.BlockCopy(attachmentRegion, 0, bytes, body.Length, attachmentRegion.Length);
+        }
+        else
+        {
+            bytes = body;
         }
 
-        var bytes = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(text);
         var result = SafeRuntime.File.WriteBytes(path, bytes, "保存 PRT 文档");
         if (!result.Executed)
         {
             throw new UnauthorizedAccessException(
                 "安全模块未许可本次写入（" + result.Code + "）：" + result.Detail);
+        }
+    }
+
+    /// <summary>写任意字节（导出附件用；同样经 SRT 申报）。</summary>
+    public static void WriteBytes(string path, byte[] bytes)
+    {
+        EnsureDirectory(path);
+        var result = SafeRuntime.File.WriteBytes(path, bytes, "导出附件");
+        if (!result.Executed)
+        {
+            throw new UnauthorizedAccessException(
+                "安全模块未许可本次写入（" + result.Code + "）：" + result.Detail);
+        }
+    }
+
+    private static void EnsureDirectory(string path)
+    {
+        var directory = Path.GetDirectoryName(Path.GetFullPath(path));
+        if (string.IsNullOrEmpty(directory))
+        {
+            return;
+        }
+
+        var created = SafeRuntime.File.CreateDirectory(directory, "创建文档所在目录");
+        if (!created.Executed)
+        {
+            throw new UnauthorizedAccessException(
+                "安全模块未许可创建目录（" + created.Code + "）：" + created.Detail);
         }
     }
 

@@ -74,50 +74,39 @@ dotnet_diagnostic.CA2007.severity = error
 # 本工程**刻意**采用"捕获通用异常 → 降级 → 紧邻注释写明吞掉什么/降到什么状态/何时应传播"的策略
 # （《工程改进方案》第 3 项）。该策略要求 catch(Exception) 尽可能少而集中，
 # 但保留的每一处都必须在代码里交代清楚——这条靠人工评审保证，不由分析器代劳。
-dotnet_diagnostic.CA1031.severity = none
-
+dotnet_diagnostic.CA1031.severity = suggestion
 # 本工程使用自建 Localizer（Services/Strings.cs）+ 内嵌字符串表，不走 WinForms 的
 # Localizable 资源机制；把字面量传给参数在此不构成缺陷。
-dotnet_diagnostic.CA1303.severity = none
-
+dotnet_diagnostic.CA1303.severity = suggestion
 # 该规则要求"规范化为大写而非小写"。本工程出现 ToLowerInvariant 的地方是
 # 十六进制摘要、协议标识与扩展名，改成大写会破坏既有的线格式与落盘内容。
-dotnet_diagnostic.CA1308.severity = none
-
+dotnet_diagnostic.CA1308.severity = suggestion
 # 该规则要求把方法返回类型/参数类型收窄为具体类型以省一次强制转换。
 # 在解析层会要求把统一返回的 PrtBlock 收窄成 LayoutBlock / ListBlock 等，
 # 等于改动对外契约——纯逻辑层刻意保持"统一基类返回"，此处以可维护性优先于微优化。
-dotnet_diagnostic.CA1859.severity = none
-
+dotnet_diagnostic.CA1859.severity = suggestion
 # 纯托管对象（MemoryStream / StringContent / SemaphoreSlim / 纯内存集合）未 Dispose
 # 不构成泄漏：GC 会兜底，CRS D-11c 明文承认"未写 using 不等于泄漏"。
 # 详见 docs/设计取舍.md「纯托管闸门不释放」——对 SemaphoreSlim 而言，
 # 主动 Dispose 反而会诱导 ObjectDisposedException，比留着更危险。
-dotnet_diagnostic.CA2000.severity = none
-dotnet_diagnostic.CA2213.severity = none
-dotnet_diagnostic.CA1001.severity = none
-
+dotnet_diagnostic.CA2000.severity = suggestion
+dotnet_diagnostic.CA2213.severity = suggestion
+dotnet_diagnostic.CA1001.severity = suggestion
 # 审计存储刻意采用"同步磁盘 I/O + SemaphoreSlim 互斥"（见 docs/设计取舍.md）。
 # 在持锁段内改用异步等待会把锁的语义复杂化，而这段代码的执行线程本来就是后台线程。
-dotnet_diagnostic.CA1849.severity = none
-
+dotnet_diagnostic.CA1849.severity = suggestion
 # Prt.Core 的公开模型类型刻意暴露 List<T>：解析期调用方需要追加元素，
 # 换成 IList<T>/IReadOnlyList<T> 会引入装箱或额外的包装类型。
-dotnet_diagnostic.CA1002.severity = none
-
+dotnet_diagnostic.CA1002.severity = suggestion
 # 与 CA1510 重叠且更宽松；本仓库统一按 CA1510 的要求写校验。
-dotnet_diagnostic.CA1062.severity = none
-
+dotnet_diagnostic.CA1062.severity = suggestion
 # 这些 Substring 的结果被当作 string 返回或存入字段，AsSpan 不适用
 # （ReadOnlySpan<char> 不能作为返回值类型存活到调用方作用域之外）。
-dotnet_diagnostic.CA1846.severity = none
-
+dotnet_diagnostic.CA1846.severity = suggestion
 # Wire.cs 的 Int 是守护服务线协议的字段名，与格式定义一一对应，改名即改协议。
-dotnet_diagnostic.CA1720.severity = none
-
+dotnet_diagnostic.CA1720.severity = suggestion
 # Structure 是 VB 的保留字；本仓库仅 C#，且 Prt.Core.Structure 已是既定的类型命名空间。
-dotnet_diagnostic.CA1716.severity = none
-
+dotnet_diagnostic.CA1716.severity = suggestion
 # ───────────────────────────────────────────────────────────────────────────────
 #  三、工程级例外
 # ───────────────────────────────────────────────────────────────────────────────
@@ -130,4 +119,4 @@ dotnet_diagnostic.CA1716.severity = none
 # 实测中 WPF 为 XAML 生成的临时工程（Prt.App_*_wpftmp.csproj）恰好编译 App.xaml.cs，
 # 于是漏配的规则在那里升级为 error —— 而这只在临时工程里出现，最难排查。
 [src/Prt.App/**]
-dotnet_diagnostic.CA2007.severity = none
+dotnet_diagnostic.CA2007.severity = suggestion

@@ -420,7 +420,9 @@ internal sealed partial class PrtaInterpreter
     }
 
     private static int ParseIndex(Operand operand) =>
-        int.Parse(operand.Detail ?? "0", CultureInfo.InvariantCulture);
+        int.TryParse(operand.Detail ?? "0", NumberStyles.None, CultureInfo.InvariantCulture, out var index)
+            ? index
+            : throw new PrtaRuntimeException("E_TYPE", "索引不是合法整数：" + operand.Detail);
 
     private static List<PrtaValue> RequireList(PrtaValue value) => value.Kind == PrtaValueKind.List && value.Items is { } items
         ? items

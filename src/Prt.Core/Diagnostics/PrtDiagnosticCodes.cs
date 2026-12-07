@@ -12,6 +12,9 @@ public static class PrtDiagnosticCodes
     public const string InvalidColor = "PRT0004";
     public const string UnregisteredReference = "PRT0005";
     public const string TableMergeViolation = "PRT0006";
+
+    /// <summary>词法 / 块体文法错误（标准 21.4.1 的 E_LEX）。</summary>
+    public const string Lex = "E_LEX";
     public const string DuplicateAlias = "PRT0007";
     public const string MissingReferenceId = "PRT0008";
     public const string ComputationNotSupported = "PRT0009";

@@ -191,6 +191,10 @@ internal sealed partial class PreviewBuilder
                 AppendFigure(target, figure);
                 break;
 
+            case ChartBlock chart:
+                AppendChart(target, chart);
+                break;
+
             case EquationBlock equation:
                 AppendEquation(target, equation);
                 break;

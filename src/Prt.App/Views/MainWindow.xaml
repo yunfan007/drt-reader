@@ -106,6 +106,7 @@
                     <MenuItem Header="{loc:Loc menu.file.export.html}" Click="OnExportHtmlClick" />
                     <MenuItem Header="{loc:Loc menu.file.export.markdown}" Click="OnExportMarkdownClick" />
                     <MenuItem Header="{loc:Loc menu.file.export.text}" Click="OnExportPlainTextClick" />
+                    <MenuItem Header="{loc:Loc menu.file.export.attachments}" Click="OnExportAttachmentsClick" />
                     <Separator />
                     <MenuItem Header="{loc:Loc menu.file.print}" InputGestureText="Ctrl+P" Click="OnPrintClick" />
                     <Separator />

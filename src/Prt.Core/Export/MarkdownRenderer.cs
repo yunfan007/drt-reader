@@ -422,6 +422,11 @@ public sealed class MarkdownRenderer
                 _sb.Append('`').Append(c.Text).Append('`');
                 break;
 
+            // 行内公式（8.4）：Markdown 无 LaTeX 排版义务，按标准 11 章降级为 `$…$` 源码。
+            case MathInline m:
+                _sb.Append('$').Append(m.Source).Append('$');
+                break;
+
             case EmphasisInline e:
                 if (e.Bold && e.Italic)
                 {

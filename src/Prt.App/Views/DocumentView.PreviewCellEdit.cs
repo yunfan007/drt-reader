@@ -267,7 +267,25 @@ public partial class DocumentView
                 cell = 0;
                 if (row >= rows.Count)
                 {
-                    StatusMessage?.Invoke(this, Localizer.T("status.preview.celllast"));
+                    // 表尾 Tab：先把本格写回，再补一行空行（列数取全表最大列数）。
+                    // 这是 WPS / Excel 的连续录入手势；补行后结束本轮就地编辑，避免拿着
+                    // 已被重解析替换的旧块引用继续改。
+                    if (!TryWriteBackCell(out var tail, out var tailNote))
+                    {
+                        return;
+                    }
+
+                    var columnCount = Math.Max(1, rows.Max(r => r.Cells.Count));
+                    var newRow = BuildTableRowLine(Enumerable.Repeat(string.Empty, columnCount).ToArray());
+                    if (!TryInsertLineAfter(rows[rows.Count - 1].Line, newRow, out var insertReason))
+                    {
+                        StatusMessage?.Invoke(this, insertReason);
+                        return;
+                    }
+
+                    EndInPlaceEditUi();
+                    AfterStructureEdit(ComposeCommitStatus(
+                        Localizer.T("status.struct.rowinserted.below"), tailNote));
                     return;
                 }
             }

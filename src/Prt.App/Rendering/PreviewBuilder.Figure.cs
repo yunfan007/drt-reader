@@ -24,7 +24,7 @@ internal sealed partial class PreviewBuilder
         var source = TryLoadImage(figure.Source);
         if (source is not null)
         {
-            stack.Children.Add(new Image { Source = source, Stretch = Stretch.Uniform, MaxHeight = 460 });
+            stack.Children.Add(CreateResizableImage(source));
         }
         else
         {
@@ -102,9 +102,79 @@ internal sealed partial class PreviewBuilder
         return hasImage;
     }
 
+    /// <summary>
+    /// 可拖拽缩放的图片框。标准 8.4 的 figure 没有 width / height 参数，因此这里**只改当前视图**
+    /// （不改源码、不写额外字段、不产生非标准属性）；双击恢复原始尺寸。这样"拖一下看大图"
+    /// 不会把文档变成别的实现读不懂的样子。
+    /// </summary>
+    private FrameworkElement CreateResizableImage(BitmapSource source)
+    {
+        var image = new Image
+        {
+            Source = source,
+            Stretch = Stretch.Uniform,
+            MaxHeight = 460,
+            HorizontalAlignment = HorizontalAlignment.Center,
+        };
+        var frame = new Grid { HorizontalAlignment = HorizontalAlignment.Center };
+        frame.Children.Add(image);
+
+        var grip = new System.Windows.Controls.Primitives.Thumb
+        {
+            Width = 14,
+            Height = 14,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Bottom,
+            Cursor = System.Windows.Input.Cursors.SizeNWSE,
+            Background = _style.Border,
+            Opacity = 0,
+            ToolTip = "拖动缩放（仅当前视图；DRT 未定义图片尺寸）",
+            Margin = new Thickness(0, 0, 2, 2),
+        };
+        Panel.SetZIndex(grip, 2);
+        frame.Children.Add(grip);
+
+        frame.MouseEnter += (_, _) => grip.Opacity = 0.85;
+        frame.MouseLeave += (_, _) => grip.Opacity = 0;
+        grip.DragDelta += (_, e) =>
+        {
+            var width = image.ActualWidth > 0 ? image.ActualWidth : image.Width;
+            if (double.IsNaN(width) || width <= 0)
+            {
+                width = source.PixelWidth;
+            }
+
+            var height = image.ActualHeight > 0 ? image.ActualHeight : image.Height;
+            if (double.IsNaN(height) || height <= 0)
+            {
+                height = source.PixelHeight;
+            }
+
+            var ratio = height / Math.Max(1d, width);
+            var next = Math.Clamp(width + e.HorizontalChange, 64d, 960d);
+            image.MaxHeight = double.PositiveInfinity;
+            image.Width = next;
+            image.Height = next * ratio;
+        };
+        image.MouseLeftButtonDown += (_, e) =>
+        {
+            if (e.ClickCount != 2)
+            {
+                return;
+            }
+
+            image.Width = double.NaN;
+            image.Height = double.NaN;
+            image.MaxHeight = 460;
+            e.Handled = true;
+        };
+
+        return frame;
+    }
+
     private void AppendEquation(BlockCollection target, EquationBlock equation)
     {
-        var paragraph = new Paragraph(new Run(equation.Source))
+        var paragraph = new Paragraph
         {
             FontFamily = _style.MonoFamily,
             FontSize = _style.BodyFontSize,
@@ -114,6 +184,20 @@ internal sealed partial class PreviewBuilder
             Margin = new Thickness(0, 6, 0, 6),
             Foreground = _style.Text,
         };
+        paragraph.Inlines.Add(MathFormatter.Build(
+            equation.Source,
+            _style.BodyFontSize,
+            _style.Text,
+            new FontFamily("Cambria Math, Segoe UI Symbol, " + _style.MonoFamily.Source)));
+        if (!string.IsNullOrEmpty(equation.AssignedNumber))
+        {
+            paragraph.Inlines.Add(new Run("    (" + equation.AssignedNumber + ")")
+            {
+                FontSize = _style.BodyFontSize - 1,
+                Foreground = _style.SubtleText,
+            });
+        }
+
         RegisterAnchor(equation, paragraph);
         target.Add(paragraph);
 

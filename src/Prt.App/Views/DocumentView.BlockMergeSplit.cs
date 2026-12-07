@@ -261,6 +261,73 @@ public partial class DocumentView : UserControl
     }
 
     /// <summary>
+    /// 块末 Delete：把下一块并入当前块（与块首 Backspace 对称）。
+    /// <para>同父、同类型、且下一块不是有围栏的结构块；一次替换 = 一步撤销。</para>
+    /// </summary>
+    internal bool MergeBlockWithNext()
+    {
+        if (_editBlock is not { } block || _editSession is null)
+        {
+            return false;
+        }
+
+        if (TextBeforeCaret(_editSession.Editor).Length != PlainTextOf(_editSession.Editor).Length)
+        {
+            return false;   // 不在块末：交给控件自己处理
+        }
+
+        var ordered = FlattenedBlocks();
+        var index = ordered.FindIndex(candidate => ReferenceEquals(candidate, block));
+        if (index < 0 || index >= ordered.Count - 1)
+        {
+            ReportWriteRefused(Localizer.T("reason.merge.last"));
+            return false;
+        }
+
+        var next = ordered[index + 1];
+        TryFindParent(block, out var blockParent);
+        TryFindParent(next, out var nextParent);
+        if (!ReferenceEquals(blockParent, nextParent))
+        {
+            ReportWriteRefused(Localizer.T("reason.merge.crosscontainer"));
+            return false;
+        }
+
+        var mergeable = (block, next) switch
+        {
+            (ParagraphBlock, ParagraphBlock) => true,
+            (ListItemBlock, ListItemBlock) => true,
+            (HeadingBlock, HeadingBlock) => true,
+            _ => false,
+        };
+
+        if (!mergeable)
+        {
+            ReportWriteRefused(Localizer.T("reason.merge.notsamekind",
+                BlockPropertyCatalog.TitleOf(block), BlockPropertyCatalog.TitleOf(next)));
+            return false;
+        }
+
+        var text = Editor.Text;
+        if (!TryGetBlockSourceSpan(block, out _, out var blockEnd)
+            || !TryGetBlockSourceSpan(next, out var nextStart, out _))
+        {
+            ReportWriteRefused(Localizer.T("reason.merge.norange"));
+            return false;
+        }
+
+        if (nextStart <= blockEnd)
+        {
+            ReportWriteRefused(Localizer.T("reason.merge.notadjacent"));
+            return false;
+        }
+
+        var updated = string.Concat(text.AsSpan(0, blockEnd), Newline, text.AsSpan(nextStart));
+        EndInPlaceEditUi();
+        return ApplyBatchText(updated, Localizer.T("status.merge.mergednext"));
+    }
+
+    /// <summary>
     /// 给就地面挂上编辑期的界面挂钩（P6 把三处编辑面统一到这里）。
     /// <para>
     /// 除按键与失焦之外，还要跟踪**输入法组合**：IME 组合中失焦（例如用户点别处确认候选）
