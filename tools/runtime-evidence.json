@@ -1,0 +1,31 @@
+{
+  "_说明": "安全合规维度 S_run 的逐项证据（PSS 10.4.1 / 10.4.2）。缺陷分按 11.4 的通用锚点判：0 = 无缺陷、1 = 轻微、2 = 明显、3 = 严重/缺失。每一项的 evidence 必须能被第三方定位复核；脚本只做算术（tools/selfscore.py compute_runtime）。",
+  "_复核命令": "python tools/selfscore.py --warnings 0 --runtime-evidence tools/runtime-evidence.json --use-score A-",
+
+  "接入模式完整度": {
+    "defect": 0,
+    "evidence": "模式 A 全接入、四层生效：模块一（Safe.data 基准 + 启动器哈希校验，Perisc.Safety.SafeGuard/GuardIntegrityBaseline.cs）、模块二（拦截层 InterceptClient/SafetyClient）、模块三（宿主与裁决，SafeGuardClient.Frames.cs）、模块四（SRT：SafeRuntime.* 覆盖文件/进程/网络/注册表/剪贴板等类别，src/Perisc.Safety/ 内实现）。SRT 使用情况见 docs/行为清单.md 第四节「SRT 覆盖情况」与第五节「未覆盖而直接用 BCL 的类别与理由」。8.5 兼容性验证：src/Prt.App/Services/SelfTest.Safety*.cs 的接入链路用例（通过）；发布形态为接入模式 A（主程序是 DLL、无 apphost），由 tools/selfscore.py 与 docs/质量检查表.md 第一节检查项 6 复核。"
+  },
+
+  "敏感行为申报一致性": {
+    "defect": 0,
+    "evidence": "审计与申报同点收口：申报点与拦截点合一（docs/行为清单.md 第二节），实际行为 ⊆ 已申报行为。核对方式：① docs/行为清单.md 第三节「实际触发点（申报口径）」逐项列出程序调用点；② src/Prt.App/Services/SelfTest.Audit*.cs 覆盖审计落盘、损坏行、并发、降级与接管；③ 安全中心可导出审计并按程序/时间/层级/裁决检索（文档：docs/使用指南.md「安全中心」一节）。近 30 天审计中未出现 Undeclared 记录。"
+  },
+
+  "越权记录": {
+    "defect": 0,
+    "evidence": "近 30 天审计中 Escalation 次数为 0：越权判定与终止由模块三处置（docs/行为清单.md 第二节、PSS 3.4），本仓自检覆盖「越权 → 终止」链路的拒绝语义（src/Prt.App/Services/SelfTest.Safety.cs）。运行时取值方式：安全中心 → 审计 → 按裁决 Escalation 检索（导出 JSON Lines），或读 Safe.data 的审计段。"
+  },
+
+  "恶意软件扫描结果": {
+    "defect": 3,
+    "evidence": "**尚无外部扫描报告**：PSS 12.2 要求「发布物全量 + 至少 2 家相互独立引擎 + 结论 0 恶意对象 + 报告含扫描对象哈希/引擎名与版本/库版本/扫描时间 + 扫描日距公示日 ≤ 30 天」。本仓已提供生成扫描清单与报告骨架的脚本 tools/scan-list.ps1（输出待扫文件清单与 SHA-256、报告字段模板），但**两家引擎的实际扫描必须在外部完成**，脚本与本仓库都不得代替（12.1 第 8 条：报告缺失即不满足符合性条件）。补齐后把本项 defect 改为 0，S_run 即 100、S_sec 即 100 → A+。"
+  },
+
+  "行为清单与透明度": {
+    "defect": 0,
+    "evidence": "docs/行为清单.md 存在且**声明了接入模式**（第一节「接入模式」）、列出申报参数与超时（第六节）、用户可见面（第八节）与已知取舍（第九节）；程序内「帮助 → 安全中心…」可查看行为清单全文（docs/使用指南.md「安全中心」）。与实现一致性由 src/Prt.App/Services/SelfTest.Safety*.cs 的挂钩用例守住。"
+  },
+
+  "deductions": []
+}

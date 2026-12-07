@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Prt.Prta.Engine：PRTA 语言的引擎层（解析 / 静态校验 / JS 转译 / 解释执行）。
+    约束：只依赖 .NET BCL，不引用任何 UI 框架——因此阅读器（Prt.Core / Prt.App，WPF 原生）
+    与 PRTA 图形前端（Prt.Prta，WinForms）可以共用同一份语言实现。
+
+    拆分动机：PRTA 过去只能"转译成 JavaScript 就结束"，没有任何执行能力；
+    要让 `::: run` 真的跑起来，执行器必须能被阅读器的解析流水线调用，
+    而 Prt.Prta 是 WinExe（WinForms），不能被 WPF 主程序安全复用。
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Prt.Prta</RootNamespace>
+    <AssemblyName>Prt.Prta.Engine</AssemblyName>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <!--
+    内部类型（PrtaParser / PrtaAnalyzer / PrtaCodeGenerator / BlockAnalysis 等）保持 internal，
+    只对 PRTA 图形前端开放：它的命令行自检需要直接构造"解析器根本不会产出的指令"来验证
+    生成阶段不会静默降级（见 PrtaCli.SelfTest 用例 4）。这不构成对外 API 承诺。
+  -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Prt.Prta" />
+  </ItemGroup>
+
+</Project>

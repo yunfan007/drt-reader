@@ -1,0 +1,39 @@
+# 构建产物与临时文件
+bin/
+obj/
+publish/
+artifacts/
+*.log
+selftest-report.txt
+
+# 安装包内嵌素材（构建现场生成：阅读器暂存 + 便携运行时压缩包，体积数十兆，非源码）
+src/Prt.Installer/content/
+
+# 参考资料包（文档示例素材，不参与编译）
+libs/packs/
+
+# 本地过程文件与工具缓存
+.ops/
+.opencode/
+.workbuddy/
+.vs/
+
+# 编辑器用户态文件
+*.user
+*.suo
+*.userosscache
+
+# 密钥与签名材料：私钥一律不入库。
+# 仓库只保留公钥 keys/license.public.xml——它是随程序分发的验签依据；
+# 私钥由 Prt.Tools.LicenseGen 现场生成即可，无需、也不应入库：
+# 一旦进过版本库，即便后续删除，历史里仍可取出。
+keys/license.private.xml
+keys/*.private.xml
+keys/*.pfx
+*.pfx
+*.snk
+*.key
+*.pem
+
+# 演示视频工作区（成片走 Release 附件分发，素材不入库）
+发布视频/

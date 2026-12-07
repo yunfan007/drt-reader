@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="286" viewBox="0 0 880 286" role="img" aria-label="PRT 处理流水线">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#8a939c"/>
+    </marker>
+    <marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2f6f4f"/>
+    </marker>
+    <style>
+      .box { fill:#ffffff; stroke:#d3d9df; stroke-width:1.2; }
+      .box-accent { fill:#f3f8f4; stroke:#9dbfa9; stroke-width:1.2; }
+      .t { font-family:"Segoe UI","Microsoft YaHei",sans-serif; fill:#1b1f24; }
+      .title { font-size:14px; font-weight:600; }
+      .sub { font-size:11px; fill:#6b747d; }
+      .mono { font-family:"Cascadia Mono",Consolas,monospace; font-size:12px; }
+      .edge { stroke:#8a939c; stroke-width:1.4; fill:none; }
+      .edge-accent { stroke:#2f6f4f; stroke-width:1.4; fill:none; stroke-dasharray:5 4; }
+      .badge { font-size:10px; fill:#2f6f4f; }
+    </style>
+  </defs>
+
+  <rect width="880" height="286" fill="#fbfbfa"/>
+
+  <!-- 源 -->
+  <g>
+    <rect class="box" x="24" y="106" width="128" height="62" rx="8"/>
+    <text class="t mono" x="88" y="132" text-anchor="middle">.prt</text>
+    <text class="t sub" x="88" y="152" text-anchor="middle">纯文本源文件</text>
+  </g>
+
+  <!-- 解析 -->
+  <g>
+    <rect class="box" x="196" y="96" width="150" height="82" rx="8"/>
+    <text class="t title" x="271" y="124" text-anchor="middle">解析</text>
+    <text class="t sub" x="271" y="144" text-anchor="middle">词法 · 块 · 行内</text>
+    <text class="t sub" x="271" y="161" text-anchor="middle">严格 / 宽松 · 诊断 行:列</text>
+  </g>
+
+  <!-- 模型 -->
+  <g>
+    <rect class="box-accent" x="390" y="88" width="170" height="98" rx="8"/>
+    <text class="t title" x="475" y="116" text-anchor="middle">文档模型</text>
+    <text class="t sub" x="475" y="137" text-anchor="middle">块树 · 行内树</text>
+    <text class="t sub" x="475" y="154" text-anchor="middle">表格模型 · 引用注册表</text>
+    <text class="t sub" x="475" y="171" text-anchor="middle">端口声明表</text>
+  </g>
+
+  <!-- 三条去向 -->
+  <g>
+    <rect class="box" x="618" y="28" width="230" height="66" rx="8"/>
+    <text class="t title" x="636" y="52">渲染 · WPF 原生排版</text>
+    <text class="t sub" x="636" y="72">主题切换 · 目录 · 打印 · 水印</text>
+  </g>
+  <g>
+    <rect class="box" x="618" y="112" width="230" height="66" rx="8"/>
+    <text class="t title" x="636" y="136">导出 · 三格式</text>
+    <text class="t sub" x="636" y="156">HTML（保留样式）· Markdown · 纯文本</text>
+  </g>
+  <g>
+    <rect class="box-accent" x="618" y="196" width="230" height="66" rx="8"/>
+    <text class="t title" x="636" y="220">计算 · PRTA 真执行</text>
+    <text class="t sub" x="636" y="240">定点数 · 限额 · 端口就地回填</text>
+  </g>
+
+  <!-- 连线 -->
+  <path class="edge" d="M152,137 L188,137" marker-end="url(#arrow)"/>
+  <path class="edge" d="M346,137 L382,137" marker-end="url(#arrow)"/>
+  <path class="edge" d="M560,118 C588,100 592,72 610,64" marker-end="url(#arrow)"/>
+  <path class="edge" d="M560,145 L610,145" marker-end="url(#arrow)"/>
+  <path class="edge" d="M560,160 C592,178 592,220 610,227" marker-end="url(#arrow)"/>
+
+  <!-- 回填 -->
+  <path class="edge-accent" d="M618,229 L500,229 L500,192" marker-end="url(#arrow-accent)"/>
+  <text class="t badge" x="556" y="248" text-anchor="middle">[[output:ID]] 就地回填后重排</text>
+</svg>

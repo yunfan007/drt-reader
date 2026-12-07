@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Prt.Tools.SelfTest：启动自检的交互式驱动端（内部工具，不随编辑器分发）。
+
+    自检本体仍在 Prt.App 里（同一条代码路径、同一批用例），本工具只负责"怎么跑"。
+    开关名一律以两个英文连字符开头（XML 注释里不能出现连续两个连字符，故此处用文字描述）：
+      无参数                      交互式菜单（跑全部 / 选组 / 看报告 / 对比 / 打开）
+      all                         非交互跑全部（等价 build.ps1 的 selftest 环节）
+      group 解析与导出,审计        只跑指定用例组
+      list-groups                 列出用例组（向 Prt.App 索取，只有一份来源）
+      report 路径 / app 路径       指定报告落点 / Prt.App.dll 位置
+
+    只依赖 dotnet 宿主与 Prt.App.dll，故 TargetFramework 用 net8.0（不需要 WPF）。
+    应用位置按显式开关、环境变量 PRT_APP_DLL、仓库内约定路径依次查找（见 Options）。
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Prt.Tools.SelfTest</RootNamespace>
+    <AssemblyName>Prt.Tools.SelfTest</AssemblyName>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,136 @@
+using System.IO;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Perisc.Safety;
+
+namespace Prt.App.Services;
+
+/// <summary>
+/// 可持久化的界面设置。
+/// <para>
+/// 字段一律用「可空 + 默认值」的宽松定义：配置文件缺失、字段缺失或值非法时都能安全回退，
+/// 不会因为手工编辑坏了一行 JSON 就打不开程序。
+/// </para>
+/// </summary>
+public sealed class AppSettings
+{
+    /// <summary>界面配色是否为深色。</summary>
+    public bool InterfaceDark { get; set; }
+
+    /// <summary>预览主题：<c>follow</c> / <c>default</c> / <c>dark</c> / <c>print</c> / <c>accessible</c>。</summary>
+    public string PreviewTheme { get; set; } = PreviewThemeFollow;
+
+    /// <summary>缩放（0.5–2.0）。</summary>
+    public double Zoom { get; set; } = 1d;
+
+    /// <summary>编辑器长行自动折行。</summary>
+    public bool WordWrap { get; set; } = true;
+
+    /// <summary>强制严格模式。</summary>
+    public bool StrictMode { get; set; }
+
+    /// <summary>默认显示方式：<c>editor</c> / <c>split</c> / <c>preview</c>。</summary>
+    public string DefaultViewMode { get; set; } = ViewModeSplit;
+
+    /// <summary>界面语言：<c>system</c> / <c>zh</c> / <c>en</c>。</summary>
+    public string Language { get; set; } = Localizer.SystemDefault;
+
+    /// <summary>启动时是否显示启动界面。</summary>
+    public bool ShowSplash { get; set; } = true;
+
+    /// <summary>自定义启动图（用户数据目录内的相对文件名）；null / 空表示用内置图。</summary>
+    public string? SplashImage { get; set; }
+
+    /// <summary>是否显示目录面板。</summary>
+    public bool ShowOutline { get; set; } = true;
+
+    /// <summary>是否显示诊断面板。</summary>
+    public bool ShowProblems { get; set; }
+
+    /// <summary>教程结业测试的历史最好成绩（百分制）；-1 表示还没考过。</summary>
+    public int TutorialBestScore { get; set; } = -1;
+
+    /// <summary>已完成练习的课序号（0 起）。</summary>
+    public List<int> TutorialPracticeDone { get; set; } = [];
+
+    /// <summary>是否启用中文文本格式检查（中英文间空格、中英文标点混用等）。
+    /// 默认关闭，仅在开启后才会在诊断面板中展示中文格式问题。</summary>
+    public bool EnableChineseFormatCheck { get; set; }
+
+    /// <summary>是否自动纠正可自动纠错的中文格式问题（在写回源码时应用）。
+    /// 默认关闭：仅在诊断面板提示，不改动源码。</summary>
+    public bool AutoCorrectChineseFormat { get; set; }
+
+    /// <summary>是否允许打开超大文件（超过 <see cref="LargeFileThresholdBytes"/> 字节时受此开关控制）。
+    /// 默认关闭：未启用时，大于阈值的文件拒绝打开，避免一次性把超大文本塞进编辑器卡死 UI。</summary>
+    public bool EnableLargeFileSupport { get; set; }
+
+    /// <summary>超大文件阈值：1.75 MB（1_835_008 字节）。大于此值且未启用 <see cref="EnableLargeFileSupport"/> 时拒绝打开。</summary>
+    public const long LargeFileThresholdBytes = 1L * 1024 * 1024 * 7 / 4; // 1.75 MB
+
+    /// <summary>是否启用安全保护（文件读写、剪贴板、打印等敏感行为的申报→裁决→执行→审计）。
+    /// 默认 <c>true</c>：所有敏感行为都经安全运行时（SRT）申报与审计。
+    /// 设为 <c>false</c> 后，程序不再拦截敏感行为，相当于关闭保护墙——仅供用户在设置里主动关闭。</summary>
+    public bool EnableSafetyProtection { get; set; } = true;
+
+    public const string PreviewThemeFollow = "follow";
+    public const string ViewModeEditor = "editor";
+    public const string ViewModeSplit = "split";
+    public const string ViewModePreview = "preview";
+
+    /// <summary>复制一份（用于「打开设置前快照 → 取消时回滚」）。</summary>
+    public AppSettings Clone() => new()
+    {
+        InterfaceDark = InterfaceDark,
+        PreviewTheme = PreviewTheme,
+        Zoom = Zoom,
+        WordWrap = WordWrap,
+        StrictMode = StrictMode,
+        DefaultViewMode = DefaultViewMode,
+        Language = Language,
+        ShowSplash = ShowSplash,
+        SplashImage = SplashImage,
+        ShowOutline = ShowOutline,
+        ShowProblems = ShowProblems,
+        TutorialBestScore = TutorialBestScore,
+        TutorialPracticeDone = [.. TutorialPracticeDone],
+        EnableLargeFileSupport = EnableLargeFileSupport,
+        EnableChineseFormatCheck = EnableChineseFormatCheck,
+        AutoCorrectChineseFormat = AutoCorrectChineseFormat,
+        EnableSafetyProtection = EnableSafetyProtection,
+    };
+
+    /// <summary>把越界的取值拉回合法范围；任何非法字符串都回退默认值。</summary>
+    public void Normalize()
+    {
+        PreviewTheme = PreviewTheme is "default" or "dark" or "print" or "accessible" or PreviewThemeFollow
+            ? PreviewTheme
+            : PreviewThemeFollow;
+
+        DefaultViewMode = DefaultViewMode is ViewModeEditor or ViewModePreview or ViewModeSplit
+            ? DefaultViewMode
+            : ViewModeSplit;
+
+        Language = Language is Localizer.Chinese or Localizer.English or Localizer.SystemDefault
+            ? Language
+            : Localizer.SystemDefault;
+
+        Zoom = Math.Clamp(double.IsFinite(Zoom) ? Zoom : 1d, 0.5d, 2d);
+
+        // 布尔型开关不存在越界，Normalize 仅保留以保持结构与未来扩展。
+        if (string.IsNullOrWhiteSpace(SplashImage))
+        {
+            SplashImage = null;
+        }
+
+        // 教程进度：成绩越界一律视为「还没考」，课序号只保留合法范围。
+        if (TutorialBestScore is < -1 or > 100)
+        {
+            TutorialBestScore = -1;
+        }
+
+        TutorialPracticeDone = TutorialPracticeDone is null
+            ? []
+            : [.. TutorialPracticeDone.Where(i => i >= 0).Distinct().Order()];
+    }
+}
