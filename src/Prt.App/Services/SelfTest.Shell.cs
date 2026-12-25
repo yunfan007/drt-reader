@@ -36,6 +36,9 @@ internal static partial class SelfTest
         // 14. 设置项取值收敛：手工编辑坏 settings.json 时不能让界面崩，非法值一律回退。
         runner.Check("设置项取值收敛（非法值回退、越界钳制）", () => ShellCase14());
 
+        // 状态栏规模统计：中文按字、英文按词，行数与编辑器口径一致。
+        runner.Check("状态栏统计：中英混合词数 / 行数 / 空文本", () => ShellCaseDocumentStats());
+
         // 15. 词条表中英一致：漏翻会以裸键出现在界面上，这里逐键核对。
         runner.Check("界面词条中英一致", () => ShellCase15());
 
@@ -567,5 +570,24 @@ internal static partial class SelfTest
                 }
             }
         }
+    }
+
+    private static string ShellCaseDocumentStats()
+    {
+        const string sample = "DRT Reader 1.0 发布：支持 chart 与 LaTeX 公式。\n第二行\n";
+        var words = DocumentStats.CountWords(sample);
+        var lines = DocumentStats.CountLines(sample);
+        // DRT / Reader / 1 / 0 / 发 / 布 = 6；支 / 持 = 2；chart = 1；与 = 1；LaTeX = 1；公 / 式 = 2；第 / 二 / 行 = 3。
+        if (words != 16 || lines != 3)
+        {
+            throw new InvalidOperationException($"统计不符：词 {words}（期望 16），行 {lines}（期望 3）");
+        }
+
+        if (DocumentStats.CountWords(string.Empty) != 0 || DocumentStats.CountLines(string.Empty) != 1)
+        {
+            throw new InvalidOperationException("空文本统计应为 0 词 / 1 行");
+        }
+
+        return $"中英混合 {words} 词 / {lines} 行，空文本 0 词 / 1 行";
     }
 }

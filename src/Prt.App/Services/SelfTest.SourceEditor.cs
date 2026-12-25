@@ -25,6 +25,8 @@ internal static partial class SelfTest
         runner.Check("源码编辑器：容器围栏与章节产生折叠区", () => SourceEditorCase5());
         runner.Check("源码编辑器：选区替换保留一步撤销", () => SourceEditorCase6());
         runner.Check("源码编辑器：括号配对高亮跨行跨块查找", () => SourceEditorCase7());
+        runner.Check("源码编辑器：行注释 / 复制行 / 删除行均为单步撤销", () => SourceEditorCase8());
+        runner.Check("源码编辑器：替换文本后立即布局不因旧折叠崩", () => SourceEditorCase9());
     }
 
     /// <summary>用例 1：行号栏默认开、高亮定义是随程序内嵌的 DRT。</summary>
@@ -195,5 +197,101 @@ internal static partial class SelfTest
         }
 
         return "圆括号 1↔9、方括号 3↔7（跨行），未闭合返回 -1";
+    }
+
+    /// <summary>用例 8：Ctrl+/ 注释切换、Ctrl+D 复制行 / 选区、Ctrl+Shift+K 删除行，且各自一步可撤销。</summary>
+    private static string SourceEditorCase8()
+    {
+        var editor = new DrtSourceEditor { Text = "甲\n  乙\n" };
+        editor.CaretIndex = 0;
+        editor.ToggleLineComment();
+        if (editor.Text != "// 甲\n  乙\n")
+        {
+            throw new InvalidOperationException("单行注释失败：" + editor.Text);
+        }
+
+        editor.Select(0, editor.Text.Length - 1);
+        editor.ToggleLineComment();
+        if (editor.Text != "// 甲\n  // 乙\n")
+        {
+            throw new InvalidOperationException("多行注释失败：" + editor.Text);
+        }
+
+        editor.Undo();
+        if (editor.Text != "// 甲\n  乙\n")
+        {
+            throw new InvalidOperationException("多行注释撤销未回到单行注释状态");
+        }
+
+        editor.Select(0, 0);
+        editor.CaretIndex = editor.Document.GetLineByNumber(1).Offset;
+        editor.ToggleLineComment();
+        if (editor.Text != "甲\n  乙\n")
+        {
+            throw new InvalidOperationException("取消注释失败：" + editor.Text);
+        }
+
+        editor.DuplicateSelectionOrLine();
+        if (editor.Text != "甲\n甲\n  乙\n" || editor.CaretOffset != 2)
+        {
+            throw new InvalidOperationException($"复制当前行结果不符：{editor.Text} @{editor.CaretOffset}");
+        }
+
+        editor.Select(4, 3);
+        editor.DuplicateSelectionOrLine();
+        if (editor.Text != "甲\n甲\n  乙  乙\n" || editor.SelectionStart != 7 || editor.SelectionLength != 3)
+        {
+            throw new InvalidOperationException(
+                $"复制选区未把光标放到新副本：{editor.Text} @{editor.SelectionStart}+{editor.SelectionLength}");
+        }
+
+        var secondLineOffset = editor.Document.GetLineByNumber(2).Offset;
+        editor.Select(secondLineOffset, 0);
+        editor.DeleteCurrentLines();
+        if (editor.Text != "甲\n  乙  乙\n")
+        {
+            throw new InvalidOperationException("删除当前行失败：" + editor.Text);
+        }
+
+        editor.Undo();
+        if (editor.Text != "甲\n甲\n  乙  乙\n")
+        {
+            throw new InvalidOperationException("删除行不是单步撤销：" + editor.Text);
+        }
+
+        editor.Undo();
+        if (editor.Text != "甲\n甲\n  乙\n")
+        {
+            throw new InvalidOperationException("复制选区不是单步撤销：" + editor.Text);
+        }
+
+        return "注释切换、多行注释、复制行 / 选区、删除行均正确且可逐步撤销";
+    }
+
+    /// <summary>用例 9：折叠区存在时把文本改长并立刻布局，不得因旧折叠越界抛异常。</summary>
+    private static string SourceEditorCase9()
+    {
+        var editor = new DrtSourceEditor { Text = "第一段。\n\n::: note 提示\n提示内容。\n::: end note\n" };
+        var window = new Window { Width = 480, Height = 360, Content = editor, ShowInTaskbar = false };
+        window.Show();
+        try
+        {
+            editor.UpdateFoldings();
+            window.UpdateLayout();
+            editor.Select(0, 4);
+            editor.SelectedText = "[[contents]]";
+            editor.ScrollToLine(1);
+            window.UpdateLayout();
+            if (!editor.Text.StartsWith("[[contents]]", StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException("替换未生效");
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        return "折叠区存在时替换变长文本并立即布局成功";
     }
 }

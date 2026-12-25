@@ -106,6 +106,7 @@
                     <MenuItem Header="{loc:Loc menu.file.export.html}" Click="OnExportHtmlClick" />
                     <MenuItem Header="{loc:Loc menu.file.export.markdown}" Click="OnExportMarkdownClick" />
                     <MenuItem Header="{loc:Loc menu.file.export.text}" Click="OnExportPlainTextClick" />
+                    <MenuItem Header="{loc:Loc menu.file.attach.add}" Click="OnAddAttachmentsClick" />
                     <MenuItem Header="{loc:Loc menu.file.export.attachments}" Click="OnExportAttachmentsClick" />
                     <Separator />
                     <MenuItem Header="{loc:Loc menu.file.print}" InputGestureText="Ctrl+P" Click="OnPrintClick" />
@@ -325,7 +326,7 @@
                     <TextBlock x:Name="StatusPositionText" Text="—" MinWidth="120" />
                 </StatusBarItem>
                 <StatusBarItem>
-                    <TextBlock x:Name="StatusLengthText" Text="—" MinWidth="90" />
+                    <TextBlock x:Name="StatusLengthText" Text="—" MinWidth="180" />
                 </StatusBarItem>
                 <StatusBarItem>
                     <TextBlock x:Name="StatusModeText" Text="{loc:Loc toolbar.mode.split}" MinWidth="110" />

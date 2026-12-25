@@ -174,6 +174,14 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+# 从 PowerShell 7 派生调用 Windows PowerShell 5.1 时，继承的 PSModulePath 可能缺少 5.1 自带模块目录，
+# 导致 Get-FileHash 等内置命令无法自动加载；进入主流程前补齐系统模块路径。
+if ($PSVersionTable.PSEdition -eq 'Desktop') {
+    $baseModulePath = Join-Path $PSHOME 'Modules'
+    if (-not $env:PSModulePath.StartsWith($baseModulePath + ';', [System.StringComparison]::OrdinalIgnoreCase)) {
+        $env:PSModulePath = $baseModulePath + ';' + $env:PSModulePath
+    }
+}
 
 # ---------------------------------------------------------------------------
 # 路径与常量
@@ -209,9 +217,10 @@ $SelfScoreScript = Join-Path $Root 'tools\selfscore.py'
 $SelfScoreReport = Join-Path $Root 'docs\自评报告.md'
 # 自评门槛：可维护性维度不得低于此档（9.2 十二档之一）。
 # 这是**棘轮基线**——取值就是本文档实测的当前水准，回归即失败，不做提前达标。
-# 当前实测：r_maint = 2 / 66 = 3.03% → A-。其中 2 分来自 D-21（未启用 NRT，已附理由放行）；
-# D-06 已归零——多类型文件 0 个、超 60 行代码方法 0 个（口径见标准 11.4（三）/11.5）。
-$MinMaintLevel   = 'A-'
+# 当前实测：r_maint = 0 / 66 = 0.00% → A+。D-06 归零（多类型文件 0 个、超 60 行代码方法 0 个，
+# 口径见标准 11.4（三）/11.5），D-21 归零（14 条规则改为 suggestion、none 放行 0 条，构建 0 警告）。
+# 棘轮已抬到 A+：任何回退（新增超长方法 / 多类型文件 / 抑制警告）都会让 score 环节失败。
+$MinMaintLevel   = 'A+'
 
 # 编译中间产物目录名：位于仓库内、且不在 publish\ 之下的同名目录都会被清理。
 $IntermediateDirNames = @('bin', 'obj', 'artifacts', 'TestResults', '.vs')

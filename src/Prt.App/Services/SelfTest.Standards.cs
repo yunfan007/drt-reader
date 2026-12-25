@@ -31,6 +31,8 @@ internal static partial class SelfTest
         runner.Check("8.4：LaTeX 最小子集可排版（分式 / 根式 / 希腊字母）", () => StandardsCase8());
         runner.Check("8.4：chart 块在预览中画出坐标轴与数据", () => StandardsCase9());
         runner.Check("8.4：虚拟预览也真实呈现 chart / equation / 行内公式", () => StandardsCase10());
+        runner.Check("8.6：附件区追加保留旧字节并拒绝非法文件名", () => StandardsCase11());
+        runner.Check("8.4：LaTeX 扩展命令（二项式 / 重音 / 关系符 / array）", () => StandardsCase12());
     }
 
     /// <summary>用例 1：组合序列与预制字符在解析入口合并为同一码点序列。</summary>
@@ -308,6 +310,113 @@ internal static partial class SelfTest
 
         return $"行内公式「{paragraphBody}」；chart 图元 {canvas.Children.Count} 个；equation 有排版结果";
     }
+
+    /// <summary>用例 11：在已有附件区末尾追加记录时旧字节不动，新记录可读回，非法文件名被拒绝。</summary>
+    private static string StandardsCase11()
+    {
+        var oldRegion = AttachmentStore.BuildRegion(new[]
+        {
+            new AttachmentFile("旧 文件.txt", new byte[] { 1, 2, 3 }),
+        });
+        var added = AttachmentStore.Append(oldRegion, new[]
+        {
+            new AttachmentFile("新.bin", new byte[] { 0, 0x1E, 10, 0xFF }),
+        });
+        if (added.Length <= oldRegion.Length || !added.AsSpan(0, oldRegion.Length).SequenceEqual(oldRegion))
+        {
+            throw new InvalidOperationException("追加改动了已有附件区的字节");
+        }
+
+        if (!AttachmentStore.TryParse(added, out var parsed, out var error) || parsed.Count != 2
+            || parsed[1].Name != "新.bin" || !parsed[1].Data.AsSpan().SequenceEqual(new byte[] { 0, 0x1E, 10, 0xFF }))
+        {
+            throw new InvalidOperationException("追加后的附件区读不回来：" + error);
+        }
+
+        var fresh = AttachmentStore.Append(null, new[] { new AttachmentFile("a.txt", new byte[] { 9 }) });
+        var freshError = string.Empty;
+        if (AttachmentStore.FindRegionStart(fresh) != 0
+            || !AttachmentStore.TryParse(fresh, out var freshParsed, out freshError) || freshParsed.Count != 1)
+        {
+            throw new InvalidOperationException("从零新建附件区失败：" + freshError);
+        }
+
+        var rejected = false;
+        try
+        {
+            AttachmentStore.Append(null, new[] { new AttachmentFile("bad\nname.txt", new byte[] { 1 }) });
+        }
+        catch (ArgumentException)
+        {
+            rejected = true;
+        }
+
+        if (!rejected)
+        {
+            throw new InvalidOperationException("含换行符的文件名未被拒绝");
+        }
+
+        return "旧区字节原样保留，追加后 2 条均可读，非法文件名被拒";
+    }
+
+    /// <summary>用例 12：扩展 LaTeX 命令（二项式、上划线、向量 / 帽子、空定界符、array 列说明）能排版。</summary>
+    private static string StandardsCase12()
+    {
+        const string source =
+            "\\binom{n}{k}+\\overline{AB}+\\vec{v}+\\hat{x}+\\sqrt[3]{z}+a\\in A\\Rightarrow b"
+            + "+\\left.x\\right|+\\begin{array}{cc}1&2\\\\3&4\\end{array}";
+        var span = MathFormatter.Build(
+            source,
+            16,
+            System.Windows.Media.Brushes.Black,
+            new System.Windows.Media.FontFamily("Cambria Math"));
+        var text = MathInlineText(span);
+        foreach (var expected in new[] { "n", "k", "AB", "v", "x", "z", "∈", "⇒", "1", "2", "3", "4" })
+        {
+            if (!text.Contains(expected, StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException($"扩展公式缺少「{expected}」：{text}");
+            }
+        }
+
+        if (text.Contains("cc", StringComparison.Ordinal) || text.Contains('.', StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("列格式说明或空定界符点号漏进了公式文字：" + text);
+        }
+
+        return "二项式 / 上划线 / 重音 / ∈ / ⇒ / array 列说明与空定界符均正确";
+    }
+
+    private static string MathInlineText(System.Windows.Documents.Inline inline)
+    {
+        switch (inline)
+        {
+            case System.Windows.Documents.Run run:
+                return run.Text;
+            case System.Windows.Documents.Span span:
+                var builder = new System.Text.StringBuilder();
+                foreach (var child in span.Inlines)
+                {
+                    builder.Append(MathInlineText(child));
+                }
+
+                return builder.ToString();
+            case System.Windows.Documents.LineBreak:
+                return " ";
+            case System.Windows.Documents.InlineUIContainer container:
+                return MathElementText(container.Child);
+            default:
+                return string.Empty;
+        }
+    }
+
+    private static string MathElementText(System.Windows.UIElement element) => element switch
+    {
+        System.Windows.Controls.TextBlock block => InlinesText(block.Inlines),
+        System.Windows.Controls.Border border => border.Child is System.Windows.UIElement child ? MathElementText(child) : string.Empty,
+        System.Windows.Controls.Panel panel => string.Concat(panel.Children.OfType<System.Windows.UIElement>().Select(MathElementText)),
+        _ => string.Empty,
+    };
 
     /// <summary>把 TextBlock 的行内树摊平成文字（TextBlock.Text 在纯 Inlines 模式下为空）。</summary>
     private static string InlinesText(System.Windows.Documents.InlineCollection inlines)

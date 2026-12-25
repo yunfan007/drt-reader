@@ -31,7 +31,7 @@ namespace Prt.App.Views;
 /// Ctrl+G 跳行、Ctrl+滚轮缩放。这些是"像代码编辑器"的基本盘，散在各 partial 里会重复。
 /// </para>
 /// </summary>
-public class DrtSourceEditor : TextEditor
+public partial class DrtSourceEditor : TextEditor
 {
     /// <summary>行号栏与正文的字号联动下限 / 上限（Ctrl+滚轮）。</summary>
     private const double MinFontSize = 11d;
@@ -73,15 +73,13 @@ public class DrtSourceEditor : TextEditor
 
         TextChanged += (_, _) =>
         {
-            // 文档变短时，旧折叠区间的末端可能已越过新文末；折叠边距会在下一次布局里
-            // 拿这个越界偏移去查行号并抛 ArgumentOutOfRangeException。先在文本变更的
-            // 同一轮里重建折叠，避免把越界区间留给布局线程。
-            if (Document is not null &&
-                _foldingManager.AllFoldings.Any(f => f.EndOffset > Document.TextLength))
-            {
-                UpdateFoldings();
-            }
-
+            // 文本变更后先把折叠标记清空，再由防抖定时器在布局稳定后重算。
+            // FoldingManager 会把旧折叠按变更平移；折叠边距在下一次布局（如替换整块后
+            // 立刻 ScrollToIndex → UpdateLayout）里就会拿这些偏移去查行号，而 TextView
+            // 的行模型此刻还是旧的，越界偏移会在 FoldingMargin.OnRender 里抛
+            // ArgumentOutOfRangeException。同步重算更糟：新偏移会立刻被旧行模型查询。
+            // 清空后渲染阶段没有标记可查，等 Render/Layout 跑完再由 Background 定时器重建。
+            _foldingManager.UpdateFoldings(Array.Empty<NewFolding>(), -1);
             _foldingTimer.Stop();
             _foldingTimer.Start();
         };
@@ -127,6 +125,15 @@ public class DrtSourceEditor : TextEditor
         if (Document is null)
         {
             return;
+        }
+
+        // 折叠边距渲染时会拿折叠偏移去查 TextView 的行模型。文本刚改完、布局还没跑时，
+        // 行模型还是旧文档的（行数更少）；若此时后台定时器抢先重建折叠，新偏移会越界。
+        // 所以已加载时先把布局与可视行刷新到当前文档，再写折叠标记。
+        if (IsLoaded)
+        {
+            UpdateLayout();
+            TextArea.TextView.EnsureVisualLines();
         }
 
         DrtFoldingStrategy.UpdateFoldings(_foldingManager, Document);
@@ -218,11 +225,34 @@ public class DrtSourceEditor : TextEditor
         return -1;
     }
 
-    /// <summary>Ctrl+G 跳行；Ctrl+滚轮缩放。其余按键留给上层（查找、保存、命令分发）。</summary>
+    /// <summary>
+    /// 编辑器快捷键：Ctrl+G 跳行、Ctrl+滚轮缩放、Ctrl+/ 切换行注释、
+    /// Ctrl+D 复制当前行 / 选区、Ctrl+Shift+K 删除当前行。其余按键留给上层（查找、保存、命令分发）。
+    /// </summary>
     private void OnEditorPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
-        if (e.Key == System.Windows.Input.Key.G
-            && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control)
+        var modifiers = System.Windows.Input.Keyboard.Modifiers;
+        if (modifiers == System.Windows.Input.ModifierKeys.Control
+            && e.Key is System.Windows.Input.Key.Oem2 or System.Windows.Input.Key.Divide)
+        {
+            e.Handled = ToggleLineComment();
+            return;
+        }
+
+        if (modifiers == System.Windows.Input.ModifierKeys.Control && e.Key == System.Windows.Input.Key.D)
+        {
+            e.Handled = DuplicateSelectionOrLine();
+            return;
+        }
+
+        if (modifiers == (System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Shift)
+            && e.Key == System.Windows.Input.Key.K)
+        {
+            e.Handled = DeleteCurrentLines();
+            return;
+        }
+
+        if (e.Key == System.Windows.Input.Key.G && modifiers == System.Windows.Input.ModifierKeys.Control)
         {
             e.Handled = true;
             var dialog = new GoToLineDialog(Document?.LineCount ?? 0, Document is null ? 1 : Document.GetLineByOffset(CaretOffset).LineNumber)

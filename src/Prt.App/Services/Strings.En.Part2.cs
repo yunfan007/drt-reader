@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 
 namespace Prt.App.Services;
 
@@ -12,7 +12,7 @@ namespace Prt.App.Services;
 /// </summary>
 internal static partial class Strings
 {
-    private static void AddEnPart2(Dictionary<string, string> map)
+    private static void AddEnPart2A(Dictionary<string, string> map)
     {
         map["activation.issuer"] = "Issued by";
         map["activation.reason"] = "Reason";
@@ -56,6 +56,10 @@ internal static partial class Strings
         map["menu.preview.outdent"] = "Decrease level (Shift+Tab: outdent the whole block)";
         map["menu.preview.tobreak"] = "Convert to thematic break (---)";
         map["menu.preview.tocontents"] = "Convert to contents directive ([[contents]])";
+    }
+
+    private static void AddEnPart2B(Dictionary<string, string> map)
+    {
         map["menu.preview.unwrap"] = "Unwrap container (remove fence / quote prefix)";
         map["menu.preview.demote"] = "Section: demote under the previous section";
         map["menu.preview.promote"] = "Section: promote to the upper level";
@@ -96,6 +100,10 @@ internal static partial class Strings
         map["menu.preview.col.insert.right"] = "Columns: insert column to the right";
         map["menu.preview.col.delete"] = "Columns: delete this column";
         map["menu.preview.tab.insert.before"] = "Tabs: insert tab before";
+    }
+
+    private static void AddEnPart2C(Dictionary<string, string> map)
+    {
         map["menu.preview.tab.insert.after"] = "Tabs: insert tab after";
         map["menu.preview.tab.delete"] = "Tabs: delete this tab";
         map["menu.preview.insertpara.above"] = "Insert paragraph above this block";
@@ -138,6 +146,10 @@ internal static partial class Strings
         map["status.preview.refused.esc"] = "Not written back: {0}. Right-click and choose 'Edit this block's source' to rewrite it in place (no view switch), or press Esc to give up.";
         map["status.preview.refused.paramquote"] = "Not written back: this text comes from the `{0}=\"…\"` parameter, whose value cannot contain an English double quote; use Chinese quotes instead, or press Esc to give up.";
         map["status.preview.captioncommitted"] = "Figure caption committed";
+    }
+
+    private static void AddEnPart2D(Dictionary<string, string> map)
+    {
         map["status.preview.headingcommitted"] = "Section heading committed";
         map["status.preview.fencechanged"] = "The code body contains fence lines: fences converted to {0} and written back (one undo step)";
         map["status.preview.paragraphinserted"] = "Paragraph inserted after this block";
@@ -181,6 +193,10 @@ internal static partial class Strings
         map["menu.preview.group.inline"] = "Inline formatting (spec 7.1)";
         map["menu.preview.group.structure"] = "Structure blocks (spec 8.5)";
         map["menu.preview.group.compute"] = "Compute & directives (spec ch. 11)";
+    }
+
+    private static void AddEnPart2E(Dictionary<string, string> map)
+    {
         // ───────────────────────── Block kind names (preview convert / source line menu share) ─────────────────────────
         map["menu.kind.heading1"] = "Heading 1";
         map["menu.kind.heading2"] = "Heading 2";
@@ -224,6 +240,10 @@ internal static partial class Strings
         map["sourceedit.label.block"] = "Block source: {0}";
         map["sourceedit.label.meta"] = "Document properties (meta block)";
         map["sourceedit.label.head"] = "Leading source (meta / document properties)";
+    }
+
+    private static void AddEnPart2F(Dictionary<string, string> map)
+    {
         map["sourceedit.label.whole"] = "Whole document source (escape hatch)";
         map["sourceedit.nohead"] = "There is no editable leading source (document properties live in the leading `::: meta` block); use 'Edit whole document source' instead.";
         // ───────────────────────── Find / replace status ─────────────────────────
@@ -267,6 +287,10 @@ internal static partial class Strings
         map["reason.convert.inline"] = "Inline formatting only applies to text: select some text first, or wrap it with an insert box in the source pane.";
         map["reason.convert.base"] = "Basic blocks (heading / list / quote / code / thematic break): use the form switch under “This block (visual editing)”, or edit it in place directly.";
         map["reason.convert.unknown"] = "Unknown snippet: {0}";
+    }
+
+    private static void AddEnPart2G(Dictionary<string, string> map)
+    {
         map["reason.convert.firstchapter"] = "This is the first chapter (there is no previous sibling chapter to demote into): adjust the nesting in the source pane.";
         map["reason.convert.outermost"] = "It is already at the outermost level (its parent is not a chapter), so there is no level to promote to.";
         map["reason.convert.sectionchildren"] = "This section block contains child blocks: turning it into a table of contents would delete the whole chapter. Use this item on a specific paragraph, or use Insert block → Compute & directives → Table of contents.";
@@ -309,6 +333,10 @@ internal static partial class Strings
         map["status.struct.needcell"] = "Click a table cell first.";
         map["status.struct.tabledeleted"] = "Whole table deleted (Ctrl+Z to undo)";
         map["reason.struct.mergedrow"] = "This row contains a row-span merge (`^^`): column boundaries cannot be located; edit it in the source pane.";
+    }
+
+    private static void AddEnPart2H(Dictionary<string, string> map)
+    {
         map["reason.struct.mismatchline"] = "Table line {0} has a segment count that does not match the column count: cell text editing cannot be located; edit it in the source pane.";
         map["reason.struct.segcount"] = "Table line {0} has {1} segments but {2} columns: they do not match; edit it in the source pane.";
         map["reason.struct.colindex"] = "Column index out of range; click the target cell again.";
@@ -350,6 +378,10 @@ internal static partial class Strings
         map["reason.table.sepline"] = "Cannot locate the table separator line (`| --- |`).";
         map["reason.table.segindex"] = "Segment index out of range; click the target cell again.";
         map["status.table.alignmentchanged"] = "Alignment of column {0} changed to {1} (Ctrl+Z to undo)";
+    }
+
+    private static void AddEnPart2I(Dictionary<string, string> map)
+    {
         map["table.alignment.left"] = "left";
         map["table.alignment.center"] = "center";
         map["table.alignment.right"] = "right";
@@ -391,6 +423,10 @@ internal static partial class Strings
         map["status.selection.deleted"] = "Deleted {0} blocks (together with their subtrees)";
         map["reason.selection.norange"] = "Cannot locate the selected block's source range; edit it in the source pane.";
         map["reason.selection.nocopy"] = "Cannot locate the selected block's source range; nothing was copied.";
+    }
+
+    private static void AddEnPart2J(Dictionary<string, string> map)
+    {
         map["status.clip.copied.many"] = "Source of {0} blocks copied to the clipboard";
         map["reason.block.norange"] = "Cannot locate this block's source range; edit it in the source pane.";
         map["reason.block.nosourceline"] = "Cannot locate this block's source line";
@@ -431,10 +467,20 @@ internal static partial class Strings
         map["reason.move.crosscontainer"] = "The adjacent blocks are not in the same container: moving across containers changes the level; use “Insert inside this block” or the source pane.";
         map["reason.ast.notparsed"] = "The document has not finished parsing; this action is unavailable for now.";
         map["reason.ast.roundtrip"] = "This edit produced a round-trip difference that would change the document structure; it was cancelled — please use the source pane.";
+    }
+
+    private static void AddEnPart2K(Dictionary<string, string> map)
+    {
         map["status.ast.failed"] = "Edit not completed: {0}";
         map["status.ast.serialize"] = "Source serialization failed; this edit was cancelled: {0}";
         map["status.ast.recheck"] = "Round-trip verification failed; this edit was cancelled: {0}";
         map["status.meta.written"] = "Document properties written back to `meta` (one undo to revert)";
         map["status.meta.added"] = "Added `meta` at the top of the document and wrote the document properties (one undo to revert)";
+    }
+
+    private static void AddEnPart2(Dictionary<string, string> map)
+    {
+        AddEnPart2A(map); AddEnPart2B(map); AddEnPart2C(map); AddEnPart2D(map); AddEnPart2E(map); AddEnPart2F(map);
+        AddEnPart2G(map); AddEnPart2H(map); AddEnPart2I(map); AddEnPart2J(map); AddEnPart2K(map);
     }
 }

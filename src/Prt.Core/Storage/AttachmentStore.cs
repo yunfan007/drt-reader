@@ -1,4 +1,5 @@
 using System.Text;
+using System.Linq;
 
 namespace Prt.Core.Storage;
 
@@ -69,7 +70,8 @@ public static class AttachmentStore
             }
 
             var space = header.IndexOf(' ', StringComparison.Ordinal);
-            if (space <= 0 || space == header.Length - 1 || header.AsSpan(space + 1).IndexOf(' ') >= 0)
+            // 第一个空格是字段分隔符；文件名本身允许包含空格（8.6.1），不能再按空格拆分。
+            if (space <= 0 || space == header.Length - 1)
             {
                 error = "附件头部必须是「大小 文件名」两个字段";
                 return false;
@@ -113,6 +115,58 @@ public static class AttachmentStore
         buffer.Add((byte)'\n');
         foreach (var attachment in attachments)
         {
+            var header = attachment.Data.Length.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                + " " + attachment.Name + "\n";
+            buffer.AddRange(Encoding.UTF8.GetBytes(header));
+            buffer.AddRange(attachment.Data);
+        }
+
+        return buffer.ToArray();
+    }
+
+    /// <summary>
+    /// 在已有附件区末尾追加记录，返回新的附件区字节。
+    /// <para>
+    /// 已有字节（含头部行尾风格与载荷）逐字节保留，只在末尾接上新记录；没有旧区时新建标记区。
+    /// 追加前先校验旧区与新增文件名，避免写出调用方读不回来的附件区。
+    /// </para>
+    /// </summary>
+    public static byte[] Append(byte[]? existingRegion, IEnumerable<AttachmentFile> additions)
+    {
+        var appended = additions as IList<AttachmentFile> ?? additions.ToList();
+        if (appended.Count == 0)
+        {
+            return existingRegion ?? Array.Empty<byte>();
+        }
+
+        var buffer = new List<byte>();
+        if (existingRegion is { Length: > 0 })
+        {
+            if (!TryParse(existingRegion, out _, out var existingError))
+            {
+                throw new ArgumentException("现有附件区不合法：" + existingError, nameof(existingRegion));
+            }
+
+            buffer.AddRange(existingRegion);
+        }
+        else
+        {
+            buffer.AddRange(Marker);
+            buffer.Add((byte)'\n');
+        }
+
+        foreach (var attachment in appended)
+        {
+            if (string.IsNullOrEmpty(attachment.Name) || attachment.Name.IndexOfAny(ForbiddenNameChars) >= 0)
+            {
+                throw new ArgumentException("附件文件名不能为空，且不能包含换行、U+001E 或 NUL", nameof(additions));
+            }
+
+            if ((ulong)attachment.Data.LongLength > uint.MaxValue)
+            {
+                throw new ArgumentException("附件超过标准允许的 4294967295 字节上限", nameof(additions));
+            }
+
             var header = attachment.Data.Length.ToString(System.Globalization.CultureInfo.InvariantCulture)
                 + " " + attachment.Name + "\n";
             buffer.AddRange(Encoding.UTF8.GetBytes(header));

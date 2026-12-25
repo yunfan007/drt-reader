@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 
 namespace Prt.App.Services;
 
@@ -12,7 +12,7 @@ namespace Prt.App.Services;
 /// </summary>
 internal static partial class Strings
 {
-    private static void AddZhPart1(Dictionary<string, string> map)
+    private static void AddZhPart1A(Dictionary<string, string> map)
     {
         // ───────────────────────── 通用 ─────────────────────────
         map["app.name"] = "DRT 阅读器";
@@ -41,6 +41,7 @@ internal static partial class Strings
         map["menu.file.export.html"] = "导出为 HTML…";
         map["menu.file.export.markdown"] = "导出为 Markdown…";
         map["menu.file.export.text"] = "导出为纯文本…";
+        map["menu.file.attach.add"] = "嵌入附件…";
         map["menu.file.export.attachments"] = "导出内嵌附件…";
         map["menu.file.import.html"] = "从 HTML 新建文档…";
         map["menu.file.import.html.tip"] = "把网页或 Word 导出的 HTML 转成 PRT 文档（新标签打开）";
@@ -57,6 +58,10 @@ internal static partial class Strings
         map["menu.edit.find"] = "查找…";
         map["menu.edit.replace"] = "替换…";
         map["menu.edit.selectall"] = "全选";
+    }
+
+    private static void AddZhPart1B(Dictionary<string, string> map)
+    {
         // ───────────────────────── 菜单：插入 / 视图 ─────────────────────────
         map["menu.insert"] = "插入(_I)";
         map["menu.insert.semantic"] = "语义框（13 类）";
@@ -101,6 +106,10 @@ internal static partial class Strings
         map["toolbar.new.tip"] = "新建文档（Ctrl+N）";
         map["toolbar.open"] = "打开";
         map["toolbar.open.tip"] = "打开文档（Ctrl+O）";
+    }
+
+    private static void AddZhPart1C(Dictionary<string, string> map)
+    {
         map["toolbar.save"] = "保存";
         map["toolbar.save.tip"] = "保存（Ctrl+S）";
         map["toolbar.undo.tip"] = "撤销（Ctrl+Z）";
@@ -142,6 +151,11 @@ internal static partial class Strings
         map["status.ready"] = "就绪";
         map["status.position"] = "行 {0}，列 {1}";
         map["status.chars"] = "{0} 字符";
+        map["status.stats"] = "{0} 字符 · {1} 行 · {2} 词";
+    }
+
+    private static void AddZhPart1D(Dictionary<string, string> map)
+    {
         map["status.diagnostics"] = "错误 {0} · 警告 {1}";
         map["status.diagnostics.tip"] = "打开诊断面板（Ctrl+Shift+M）";
         map["status.mode.editor"] = "源码";
@@ -183,6 +197,10 @@ internal static partial class Strings
         map["settings.interface.dark"] = "深色";
         map["settings.interface.hint"] = "影响菜单、面板等程序自身的样子；预览区会跟随界面配色（文档里另有声明时以文档为准）。";
         map["settings.previewtheme"] = "文档外观（预览主题）";
+    }
+
+    private static void AddZhPart1E(Dictionary<string, string> map)
+    {
         map["settings.previewtheme.follow"] = "跟随文档里的声明（未声明时跟随界面）";
         map["settings.previewtheme.default"] = "默认（浅色）";
         map["settings.previewtheme.dark"] = "深色";
@@ -224,6 +242,10 @@ internal static partial class Strings
         map["tutorial.lessons"] = "课程";
         map["tutorial.progress"] = "第 {0} / {1} 课";
         map["tutorial.snippet"] = "本课示例（可插入编辑器）";
+    }
+
+    private static void AddZhPart1F(Dictionary<string, string> map)
+    {
         map["tutorial.demo"] = "效果预览（与本程序同一条渲染管线）";
         map["tutorial.insert"] = "插入到编辑器";
         map["tutorial.inserted"] = "已插入到你当前光标的位置";
@@ -266,6 +288,10 @@ internal static partial class Strings
         map["print.paper.a4"] = "A4";
         map["print.paper.a5"] = "A5";
         map["print.paper.letter"] = "Letter";
+    }
+
+    private static void AddZhPart1G(Dictionary<string, string> map)
+    {
         map["print.orientation"] = "方向";
         map["print.orientation.portrait"] = "纵向";
         map["print.orientation.landscape"] = "横向";
@@ -308,6 +334,16 @@ internal static partial class Strings
         map["activation.badge.vip"] = "VIP";
         map["activation.issued.at"] = "签发时间";
         map["activation.quota"] = "授权量";
+    }
+
+    private static void AddZhPart1H(Dictionary<string, string> map)
+    {
         map["activation.quota.value"] = "{0} 台设备";
+    }
+
+    private static void AddZhPart1(Dictionary<string, string> map)
+    {
+        AddZhPart1A(map); AddZhPart1B(map); AddZhPart1C(map); AddZhPart1D(map); AddZhPart1E(map); AddZhPart1F(map);
+        AddZhPart1G(map); AddZhPart1H(map);
     }
 }

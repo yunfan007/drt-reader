@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 
 namespace Prt.App.Services;
 
@@ -12,7 +12,7 @@ namespace Prt.App.Services;
 /// </summary>
 internal static partial class Strings
 {
-    private static void AddEnPart1(Dictionary<string, string> map)
+    private static void AddEnPart1A(Dictionary<string, string> map)
     {
         // ───────────────────────── Common ─────────────────────────
         map["app.name"] = "DRT Reader";
@@ -41,6 +41,7 @@ internal static partial class Strings
         map["menu.file.export.html"] = "Export as HTML…";
         map["menu.file.export.markdown"] = "Export as Markdown…";
         map["menu.file.export.text"] = "Export as plain text…";
+        map["menu.file.attach.add"] = "Embed attachments…";
         map["menu.file.export.attachments"] = "Export embedded attachments…";
         map["menu.file.import.html"] = "New document from HTML…";
         map["menu.file.import.html.tip"] = "Convert HTML exported from a web page or Word into a PRT document (opens in a new tab)";
@@ -57,6 +58,10 @@ internal static partial class Strings
         map["menu.edit.find"] = "Find…";
         map["menu.edit.replace"] = "Replace…";
         map["menu.edit.selectall"] = "Select all";
+    }
+
+    private static void AddEnPart1B(Dictionary<string, string> map)
+    {
         // ───────────────────────── Menu: Insert / View ─────────────────────────
         map["menu.insert"] = "Insert";
         map["menu.insert.semantic"] = "Callouts (13 kinds)";
@@ -101,6 +106,10 @@ internal static partial class Strings
         map["toolbar.new.tip"] = "New document (Ctrl+N)";
         map["toolbar.open"] = "Open";
         map["toolbar.open.tip"] = "Open a document (Ctrl+O)";
+    }
+
+    private static void AddEnPart1C(Dictionary<string, string> map)
+    {
         map["toolbar.save"] = "Save";
         map["toolbar.save.tip"] = "Save (Ctrl+S)";
         map["toolbar.undo.tip"] = "Undo (Ctrl+Z)";
@@ -142,6 +151,11 @@ internal static partial class Strings
         map["status.ready"] = "Ready";
         map["status.position"] = "Line {0}, column {1}";
         map["status.chars"] = "{0} characters";
+        map["status.stats"] = "{0} chars · {1} lines · {2} words";
+    }
+
+    private static void AddEnPart1D(Dictionary<string, string> map)
+    {
         map["status.diagnostics"] = "{0} errors · {1} warnings";
         map["status.diagnostics.tip"] = "Open the diagnostics panel (Ctrl+Shift+M)";
         map["status.mode.editor"] = "Source";
@@ -183,6 +197,10 @@ internal static partial class Strings
         map["settings.interface.dark"] = "Dark";
         map["settings.interface.hint"] = "Affects the app shell (menus, panels). The preview follows the interface colors unless the document declares its own theme.";
         map["settings.previewtheme"] = "Document appearance (preview theme)";
+    }
+
+    private static void AddEnPart1E(Dictionary<string, string> map)
+    {
         map["settings.previewtheme.follow"] = "Follow the document (otherwise follow the interface)";
         map["settings.previewtheme.default"] = "Default (light)";
         map["settings.previewtheme.dark"] = "Dark";
@@ -224,6 +242,10 @@ internal static partial class Strings
         map["tutorial.lessons"] = "Lessons";
         map["tutorial.progress"] = "Lesson {0} of {1}";
         map["tutorial.snippet"] = "This lesson's example (can be inserted)";
+    }
+
+    private static void AddEnPart1F(Dictionary<string, string> map)
+    {
         map["tutorial.demo"] = "Rendered result (same pipeline as the app)";
         map["tutorial.insert"] = "Insert into the editor";
         map["tutorial.inserted"] = "Inserted at your caret";
@@ -266,6 +288,10 @@ internal static partial class Strings
         map["print.paper.a4"] = "A4";
         map["print.paper.a5"] = "A5";
         map["print.paper.letter"] = "Letter";
+    }
+
+    private static void AddEnPart1G(Dictionary<string, string> map)
+    {
         map["print.orientation"] = "Orientation";
         map["print.orientation.portrait"] = "Portrait";
         map["print.orientation.landscape"] = "Landscape";
@@ -308,6 +334,16 @@ internal static partial class Strings
         map["activation.badge.vip"] = "VIP";
         map["activation.issued.at"] = "Issued";
         map["activation.quota"] = "Seats";
+    }
+
+    private static void AddEnPart1H(Dictionary<string, string> map)
+    {
         map["activation.quota.value"] = "{0} device(s)";
+    }
+
+    private static void AddEnPart1(Dictionary<string, string> map)
+    {
+        AddEnPart1A(map); AddEnPart1B(map); AddEnPart1C(map); AddEnPart1D(map); AddEnPart1E(map); AddEnPart1F(map);
+        AddEnPart1G(map); AddEnPart1H(map);
     }
 }

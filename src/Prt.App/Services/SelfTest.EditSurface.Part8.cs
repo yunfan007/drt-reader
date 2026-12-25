@@ -233,6 +233,37 @@ internal static partial class SelfTest
         }
     }
 
+    private static async Task<string> SourceFindNavigationAsync()
+    {
+        var (view, window) = await CreateViewAsync("foo Foo FOO Foo\n");
+        try
+        {
+            view.ShowSourceFindForTest("Foo", matchCase: true);
+            AssertSourceFindSummary(view.SourceFindSummaryForTest, "第 1 行 · 第 1/2 处", "区分大小写首处");
+            view.FindInSourceForTest(true);
+            AssertSourceFindSummary(view.SourceFindSummaryForTest, "第 1 行 · 第 2/2 处", "区分大小写下一处");
+            view.FindInSourceForTest(true);
+            AssertSourceFindSummary(view.SourceFindSummaryForTest, "第 1 行 · 第 1/2 处（已回绕）", "到文末回绕到首处");
+
+            view.ShowSourceFindForTest("Foo", matchCase: false);
+            AssertSourceFindSummary(view.SourceFindSummaryForTest, "第 1 行 · 第 1/4 处", "忽略大小写共 4 处");
+            view.CloseSourceFind();
+            return "区分大小写 2 处、忽略大小写 4 处，前进与回绕计数正确";
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static void AssertSourceFindSummary(string actual, string expected, string step)
+    {
+        if (!string.Equals(actual, expected, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException($"{step}：期望「{expected}」，实际「{actual}」");
+        }
+    }
+
     private static ParagraphBlock FirstParagraph(DocumentView view)
     {
         var document = view.Document ?? throw new InvalidOperationException("解析结果为空");

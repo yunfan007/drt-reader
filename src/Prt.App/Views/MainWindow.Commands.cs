@@ -3,6 +3,7 @@ using System.Windows;
 using Prt.App.Models;
 using Prt.App.Services;
 using Prt.Core;
+using Prt.Core.Storage;
 using Microsoft.Win32;
 using StructLayoutKind = System.Runtime.InteropServices.LayoutKind;
 
@@ -288,6 +289,62 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             MessageBox.Show(this, "导出附件失败：\n" + ex.Message, "DRT 阅读器", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    /// <summary>
+    /// 把一个或多个本地文件嵌入当前文档的附件区（8.6）。只更新内存中的附件区并标脏，
+    /// 用户按保存后才落盘；已有附件逐字节保留，不自动解压、执行或加载任何载荷。
+    /// </summary>
+    private void OnAddAttachmentsClick(object sender, RoutedEventArgs e)
+    {
+        var entry = ActiveEntry;
+        if (entry is null)
+        {
+            return;
+        }
+
+        var dialog = new OpenFileDialog
+        {
+            Title = "选择要嵌入文档的附件",
+            Multiselect = true,
+            CheckFileExists = true,
+        };
+        if (dialog.ShowDialog(this) != true)
+        {
+            return;
+        }
+
+        try
+        {
+            var additions = new List<AttachmentFile>();
+            foreach (var path in dialog.FileNames)
+            {
+                var name = Path.GetFileName(path);
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    name = "attachment";
+                }
+
+                additions.Add(new AttachmentFile(name, FileService.ReadBytes(path, "读取要嵌入的附件")));
+            }
+
+            var region = AttachmentStore.Append(entry.Model.AttachmentRegion, additions);
+            if (!AttachmentStore.TryParse(region, out var parsed, out var error))
+            {
+                throw new InvalidDataException("附件区校验失败：" + error);
+            }
+
+            entry.Model.AttachmentRegion = region;
+            entry.Model.Attachments = parsed.ToArray();
+            entry.View.MarkDirty();
+            SetStatus($"已嵌入 {additions.Count} 个附件（共 {entry.Model.Attachments.Count} 个），保存后写入文件。");
+            UpdateStatusBar();
+            UpdateWindowTitle();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "嵌入附件失败：\n" + ex.Message, "DRT 阅读器", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 

@@ -311,7 +311,11 @@ public partial class MainWindow : Window
 
         var (line, column) = entry.View.CaretPosition;
         StatusPositionText.Text = Localizer.T("status.position", line, column);
-        StatusLengthText.Text = Localizer.T("status.chars", entry.View.CharacterCount);
+        StatusLengthText.Text = Localizer.T(
+            "status.stats",
+            entry.View.CharacterCount,
+            DocumentStats.CountLines(entry.View.Text),
+            DocumentStats.CountWords(entry.View.Text));
         StatusModeText.Text = ModeLabel(_viewMode) + " · " + entry.View.ResolvedPreviewTheme;
 
         var computation = entry.View.HasUnsupportedComputation ? Localizer.T("status.comp.degraded") : string.Empty;

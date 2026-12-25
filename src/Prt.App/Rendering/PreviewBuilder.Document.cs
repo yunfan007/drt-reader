@@ -134,80 +134,72 @@ internal sealed partial class PreviewBuilder
             case ParagraphBlock paragraph:
                 AppendParagraphBlock(target, paragraph);
                 break;
-
             case HeadingBlock heading:
                 RegisterAnchor(heading, AppendHeading(target, heading.Level, heading.AssignedNumber, heading.Inlines));
                 break;
-
             case SectionBlock section:
                 RegisterAnchor(section, AppendSection(target, section));
                 break;
-
             case SummaryBlock summary:
                 AppendSummary(target, summary);
                 break;
-
             case ListBlock list:
                 target.Add(CreateList(list));
                 break;
-
             case QuoteBlock quote:
                 AppendQuote(target, quote);
                 break;
-
             case CodeBlock code:
                 target.Add(CreateCodeBlock(code.Code, code.Language));
                 break;
-
             case ThematicBreakBlock:
                 target.Add(CreateDivider());
                 break;
-
             case PipeTableBlock pipe:
                 AppendTable(target, pipe.Table, null, null, null);
                 break;
-
             case TableBlock table:
                 AppendTable(target, table.Table, table.Caption, table.AssignedNumber, table);
                 break;
+            default:
+                AppendExtendedBlock(target, block);
+                break;
+        }
+    }
 
+    /// <summary>语义容器、布局、图文、图表、公式与计算等扩展块。</summary>
+    private void AppendExtendedBlock(BlockCollection target, PrtBlock block)
+    {
+        switch (block)
+        {
             case SemanticBlock semantic:
                 AppendSemantic(target, semantic);
                 break;
-
             case LayoutBlock layout:
                 AppendLayout(target, layout);
                 break;
-
             case TextStyleBlock textStyle:
                 AppendTextStyle(target, textStyle);
                 break;
-
             case AlignBlock align:
                 AppendAlign(target, align);
                 break;
-
             case FigureBlock figure:
                 AppendFigure(target, figure);
                 break;
-
             case ChartBlock chart:
                 AppendChart(target, chart);
                 break;
-
             case EquationBlock equation:
                 AppendEquation(target, equation);
                 break;
-
             // 【计算】源码照常呈现；`run` / `func` 的结果在正文 `[[output:端口]]` 处显示。
             case ComputationBlock computation:
                 AppendComputation(target, computation);
                 break;
-
             case UnknownBlock unknown:
                 AppendUnknown(target, unknown);
                 break;
-
             // meta / refs / theme 属于「元信息块」，本身不产生正文内容。
             case MetaBlock:
             case RefsBlock:

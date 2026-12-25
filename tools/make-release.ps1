@@ -1,6 +1,14 @@
 ﻿# 组装 1.0.0 发行物：便携包目录 + 便携 zip + 安装包改名 + 标准文本 + 校验和。
 # 只读用 publish\ 下已产出的东西，不重新编译；重复执行会整目录重建便携包。
 $ErrorActionPreference = 'Stop'
+# 从 PowerShell 7 派生调用 Windows PowerShell 5.1 时，继承的 PSModulePath 可能缺少 5.1 自带模块目录，
+# 导致 Get-FileHash 等内置命令无法自动加载；进入主流程前补齐系统模块路径。
+if ($PSVersionTable.PSEdition -eq 'Desktop') {
+    $baseModulePath = Join-Path $PSHOME 'Modules'
+    if (-not $env:PSModulePath.StartsWith($baseModulePath + ';', [System.StringComparison]::OrdinalIgnoreCase)) {
+        $env:PSModulePath = $baseModulePath + ';' + $env:PSModulePath
+    }
+}
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $root    = Split-Path -Parent $PSScriptRoot

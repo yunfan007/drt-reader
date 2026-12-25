@@ -494,6 +494,18 @@ public partial class DocumentView : UserControl
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>不改正文、只改附件区等文档级状态时标记为已修改并广播刷新标题 / 状态栏。</summary>
+    public void MarkDirty()
+    {
+        if (Tab.IsDirty)
+        {
+            return;
+        }
+
+        Tab.IsDirty = true;
+        StateChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     // ─────────────────────────────── 导出 ───────────────────────────────
 
     public string ToHtml()

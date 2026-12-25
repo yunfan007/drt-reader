@@ -46,7 +46,11 @@
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock Text="源码查找" VerticalAlignment="Center"
                            Foreground="{DynamicResource App.SubtleText}" Margin="0,0,8,0" />
-                <TextBox x:Name="SourceFindBox" Width="220" VerticalAlignment="Center" />
+                <TextBox x:Name="SourceFindBox" Width="220" VerticalAlignment="Center"
+                         TextChanged="OnSourceFindTextChanged"
+                         KeyDown="OnSourceFindKeyDown" />
+                <CheckBox x:Name="SourceFindMatchCase" Content="区分大小写" VerticalAlignment="Center"
+                          Margin="8,0,0,0" Checked="OnSourceFindCriteriaChanged" Unchecked="OnSourceFindCriteriaChanged" />
                 <TextBlock x:Name="SourceFindCountText" VerticalAlignment="Center" Margin="8,0,0,0"
                            Foreground="{DynamicResource App.SubtleText}" Text="" />
                 <Button Content="上一个" Click="OnSourceFindPrevClick" Margin="16,0,6,0" />

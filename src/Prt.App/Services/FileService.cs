@@ -217,6 +217,19 @@ internal static class FileService
         }
     }
 
+    /// <summary>读取任意字节（嵌入附件用；同样经 SRT 申报）。</summary>
+    public static byte[] ReadBytes(string path, string purpose)
+    {
+        var result = SafeRuntime.File.ReadBytes(path, purpose);
+        if (!result.Executed)
+        {
+            throw new UnauthorizedAccessException(
+                "安全模块未许可本次读取（" + result.Code + "）：" + result.Detail);
+        }
+
+        return result.Value ?? Array.Empty<byte>();
+    }
+
     /// <summary>写任意字节（导出附件用；同样经 SRT 申报）。</summary>
     public static void WriteBytes(string path, byte[] bytes)
     {

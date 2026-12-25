@@ -49,6 +49,7 @@ internal static partial class SelfTest
         await runner.CheckAsync("可视化编辑：段末右箭头 / 段首左箭头跨块移动光标", CrossBlockCaretAsync);
         await runner.CheckAsync("块选区：Shift 连选多个段落后合并为一段（一次撤销）", MergeSelectedBlocksAsync);
         await runner.CheckAsync("源码面独立查找条：Ctrl+Shift+F 打开且不占文档查找条", SourceFindPanelAsync);
+        await runner.CheckAsync("源码面独立查找：区分大小写、计数与首尾回绕", SourceFindNavigationAsync);
         await runner.CheckAsync("预览可视编辑：段落可就地改为标题 / 列表 / 引用 / 普通段", PreviewConvertBlockRoleAsync);
         await runner.CheckAsync("预览可视编辑：整块上下移动调整顺序", PreviewMoveBlockAsync);
         await runner.CheckAsync("空文档：预览占位可输入首段且提交后占位消失", EmptyDocumentFirstParagraphAsync);

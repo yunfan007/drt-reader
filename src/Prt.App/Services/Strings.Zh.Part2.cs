@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 
 namespace Prt.App.Services;
 
@@ -12,7 +12,7 @@ namespace Prt.App.Services;
 /// </summary>
 internal static partial class Strings
 {
-    private static void AddZhPart2(Dictionary<string, string> map)
+    private static void AddZhPart2A(Dictionary<string, string> map)
     {
         map["activation.issuer"] = "签发人";
         map["activation.reason"] = "签发理由";
@@ -56,6 +56,10 @@ internal static partial class Strings
         map["menu.preview.outdent"] = "降低层级（Shift+Tab：整块反缩进）";
         map["menu.preview.tobreak"] = "转为分隔线（---）";
         map["menu.preview.tocontents"] = "转为目录指令（[[contents]]）";
+    }
+
+    private static void AddZhPart2B(Dictionary<string, string> map)
+    {
         map["menu.preview.unwrap"] = "解开容器（去围栏 / 去引用前缀）";
         map["menu.preview.demote"] = "章节：降为上一章的下一级";
         map["menu.preview.promote"] = "章节：升到上一层";
@@ -96,6 +100,10 @@ internal static partial class Strings
         map["menu.preview.col.insert.right"] = "分栏：在右侧插入栏";
         map["menu.preview.col.delete"] = "分栏：删除本栏";
         map["menu.preview.tab.insert.before"] = "标签页：在之前插入页签";
+    }
+
+    private static void AddZhPart2C(Dictionary<string, string> map)
+    {
         map["menu.preview.tab.insert.after"] = "标签页：在之后插入页签";
         map["menu.preview.tab.delete"] = "标签页：删除本页签";
         map["menu.preview.insertpara.above"] = "在此块上方插入段落";
@@ -138,6 +146,10 @@ internal static partial class Strings
         map["status.preview.refused.esc"] = "未写回：{0}。可右键选『编辑此块源码』就地改写（不切换视图模式），或按 Esc 放弃。";
         map["status.preview.refused.paramquote"] = "未写回：该文字取自 `{0}=\"…\"` 参数，内容不能含英文双引号；请改用中文引号，或按 Esc 放弃。";
         map["status.preview.captioncommitted"] = "插图题注已提交";
+    }
+
+    private static void AddZhPart2D(Dictionary<string, string> map)
+    {
         map["status.preview.headingcommitted"] = "章节标题已提交";
         map["status.preview.fencechanged"] = "代码正文含围栏行：已把围栏换成 {0} 后写回（一次撤销可回退）";
         map["status.preview.paragraphinserted"] = "已在该块之后插入段落";
@@ -181,6 +193,10 @@ internal static partial class Strings
         map["menu.preview.group.inline"] = "行内格式（标准 7.1）";
         map["menu.preview.group.structure"] = "结构块（标准 8.5）";
         map["menu.preview.group.compute"] = "计算与指令（标准 11 章）";
+    }
+
+    private static void AddZhPart2E(Dictionary<string, string> map)
+    {
         // ───────────────────────── 块类型名称（预览转换 / 源码行菜单共用） ─────────────────────────
         map["menu.kind.heading1"] = "标题 1";
         map["menu.kind.heading2"] = "标题 2";
@@ -224,6 +240,10 @@ internal static partial class Strings
         map["sourceedit.label.block"] = "整块源码：{0}";
         map["sourceedit.label.meta"] = "文档属性（meta 块）";
         map["sourceedit.label.head"] = "文首源码（meta / 文档属性）";
+    }
+
+    private static void AddZhPart2F(Dictionary<string, string> map)
+    {
         map["sourceedit.label.whole"] = "整篇源码（逃生口）";
         map["sourceedit.nohead"] = "文首没有可编辑的源码（文档属性写在文首的 `::: meta` 块里），请改用「编辑整篇源码」。";
         // ───────────────────────── 查找 / 替换状态 ─────────────────────────
@@ -267,6 +287,10 @@ internal static partial class Strings
         map["reason.convert.inline"] = "行内格式只作用于文字：请先选中文字，或在源码栏用「插入框」包裹。";
         map["reason.convert.base"] = "基础块（标题 / 列表 / 引用 / 代码 / 分隔线）请用「此块（可视编辑）」里的形态切换，或直接就地改。";
         map["reason.convert.unknown"] = "未知的片段：{0}";
+    }
+
+    private static void AddZhPart2G(Dictionary<string, string> map)
+    {
         map["reason.convert.firstchapter"] = "这是最前面的一章（没有上一个同级章节可降入）：请在源码栏调整嵌套。";
         map["reason.convert.outermost"] = "它已经在最外层了（父容器不是章节），没有上一层可升。";
         map["reason.convert.sectionchildren"] = "章节块含子块：转成目录会把整章内容一起删掉。请对具体段落用这一项，或用「插入块 → 计算与指令 → 目录」。";
@@ -309,6 +333,10 @@ internal static partial class Strings
         map["status.struct.needcell"] = "请先点击表格内的单元格。";
         map["status.struct.tabledeleted"] = "已删除整个表格（可 Ctrl+Z 回退）";
         map["reason.struct.mergedrow"] = "该行含跨行合并（`^^`）：无法定位列边界，请在源码栏修改。";
+    }
+
+    private static void AddZhPart2H(Dictionary<string, string> map)
+    {
         map["reason.struct.mismatchline"] = "表格第 {0} 行的分段数与列数不符：单元格文字编辑无法定位，请在源码栏修改。";
         map["reason.struct.segcount"] = "表格第 {0} 行的分段数是 {1}，列数是 {2}：两者不一致，请在源码栏修改。";
         map["reason.struct.colindex"] = "列序号越界，请重新点击目标单元格。";
@@ -350,6 +378,10 @@ internal static partial class Strings
         map["reason.table.sepline"] = "无法定位表格分隔行（`| --- |`）。";
         map["reason.table.segindex"] = "分段序号越界，请重新点击目标单元格。";
         map["status.table.alignmentchanged"] = "已把第 {0} 列的对齐改为{1}（可 Ctrl+Z 回退）";
+    }
+
+    private static void AddZhPart2I(Dictionary<string, string> map)
+    {
         map["table.alignment.left"] = "左对齐";
         map["table.alignment.center"] = "居中";
         map["table.alignment.right"] = "右对齐";
@@ -391,6 +423,10 @@ internal static partial class Strings
         map["status.selection.deleted"] = "已删除 {0} 个块（连同各自子树）";
         map["reason.selection.norange"] = "无法定位选中块的源码区间，请在源码栏修改。";
         map["reason.selection.nocopy"] = "无法定位选中块的源码区间，未复制。";
+    }
+
+    private static void AddZhPart2J(Dictionary<string, string> map)
+    {
         map["status.clip.copied.many"] = "已复制 {0} 个块的源码到剪贴板";
         map["reason.block.norange"] = "无法定位该块的源码区间，请在源码栏修改。";
         map["reason.block.nosourceline"] = "无法定位该块所在的源码行";
@@ -431,10 +467,20 @@ internal static partial class Strings
         map["reason.move.crosscontainer"] = "相邻块不在同一个容器里：跨容器移动会改变层级，请用「插入到该块内部」或源码栏。";
         map["reason.ast.notparsed"] = "文档尚未解析完成，暂无法执行此操作。";
         map["reason.ast.roundtrip"] = "该编辑触发了会改变文档结构的回读差异，已取消，请在源码栏执行。";
+    }
+
+    private static void AddZhPart2K(Dictionary<string, string> map)
+    {
         map["status.ast.failed"] = "未能完成编辑：{0}";
         map["status.ast.serialize"] = "源码序列化失败，已取消本次编辑：{0}";
         map["status.ast.recheck"] = "回读校验失败，已取消本次编辑：{0}";
         map["status.meta.written"] = "文档属性已写回 `meta`（一次撤销可回退）";
         map["status.meta.added"] = "已在文首补上 `meta` 并写入文档属性（一次撤销可回退）";
+    }
+
+    private static void AddZhPart2(Dictionary<string, string> map)
+    {
+        AddZhPart2A(map); AddZhPart2B(map); AddZhPart2C(map); AddZhPart2D(map); AddZhPart2E(map); AddZhPart2F(map);
+        AddZhPart2G(map); AddZhPart2H(map); AddZhPart2I(map); AddZhPart2J(map); AddZhPart2K(map);
     }
 }
