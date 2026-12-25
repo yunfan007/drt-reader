@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace Prt.App.Services;
 
 /// <summary>状态栏用的文档规模统计：字符数、行数、中英文混合词数（不改变文档内容）。</summary>
@@ -19,21 +21,21 @@ internal static class DocumentStats
     }
 
     /// <summary>
-    /// 词数：连续的拉丁字母 / 数字算一个词，每个中日韩表意文字算一个词，
-    /// 标点与空白不计。用于给中文为主、夹英文术语的文档一个稳定的规模参考。
+    /// 词数：连续的拉丁字母 / 数字 / 下划线算一个词，每个中日韩表意文字（含扩展 B 及之后的增补平面）算一个词，
+    /// 标点、空白与表情符号不计。按 Rune 遍历，代理对不会被拆成两个无效字符。
     /// </summary>
     public static int CountWords(string text)
     {
         var words = 0;
         var inLatinWord = false;
-        foreach (var c in text)
+        foreach (var rune in text.EnumerateRunes())
         {
-            if (IsCjk(c))
+            if (IsCjk(rune))
             {
                 words++;
                 inLatinWord = false;
             }
-            else if (char.IsLetterOrDigit(c) || c == '_')
+            else if (Rune.IsLetterOrDigit(rune) || rune.Value == '_')
             {
                 if (!inLatinWord)
                 {
@@ -50,8 +52,15 @@ internal static class DocumentStats
         return words;
     }
 
-    private static bool IsCjk(char c)
-        => c is >= '\u3400' and <= '\u4DBF'
-            or >= '\u4E00' and <= '\u9FFF'
-            or >= '\uF900' and <= '\uFAFF';
+    private static bool IsCjk(Rune rune)
+        => rune.Value is >= 0x3400 and <= 0x4DBF
+            or >= 0x4E00 and <= 0x9FFF
+            or >= 0xF900 and <= 0xFAFF
+            or >= 0x20000 and <= 0x2A6DF
+            or >= 0x2A700 and <= 0x2B73F
+            or >= 0x2B740 and <= 0x2B81F
+            or >= 0x2B820 and <= 0x2CEAF
+            or >= 0x2CEB0 and <= 0x2EE5F
+            or >= 0x2F800 and <= 0x2FA1F
+            or >= 0x30000 and <= 0x323AF;
 }

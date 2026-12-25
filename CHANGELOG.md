@@ -17,7 +17,7 @@
 - **源码编辑快捷键**：`Ctrl+/` 切换 `//` 行注释（混合状态只注释未注释行）、`Ctrl+D` 复制选区或当前整行、`Ctrl+Shift+K` 删除当前行 / 覆盖的整行；每个命令单次文档替换，天然单步撤销。实现拆到独立 partial `DrtSourceEditor.Editing.cs`。
 - **独立源码查找条增强**：即时查找、区分大小写选项、`Enter` / `Shift+Enter` 前后跳转且焦点留在查找框、`Esc` 关闭；状态显示「第 N 行 · 第 n/M 处」，首尾回绕给出提示；按序数比较，不走区域敏感 API。
 - **附件嵌入**：文件菜单新增「嵌入附件…」，可多选本地文件追加到 8.6 附件存储区；已有附件逐字节保留（含原行尾），新头部统一 LF，校验文件名与载荷上限，保存后才落盘，状态栏提示数量；不自动解压 / 执行 / 加载附件，附件仍不进入任何导出目标。
-- **状态栏文档统计**：新增「字符 · 行 · 词」实时统计（英文按连续字母数字下划线计词，中文每个表意字计一词，标点空白不计）。
+- **状态栏文档统计**：新增「字符 · 行 · 词」实时统计（英文按连续字母数字下划线计词，中文每个表意字计一词，标点空白不计）；按 Unicode `Rune` 遍历，增补平面的 CJK 扩展字（扩展 B 及之后）也逐字计入，不会被代理对拆坏或漏计。
 - **LaTeX 排版扩展**：新增 `\binom`、`\overline` / `\underline`、`\vec` / `\hat` / `\tilde` / `\dot` / `\ddot`、`\dfrac` / `\tfrac`、`\operatorname`、`\left.` / `\right.` 空定界、大量符号 / 箭头 / 关系符 / 函数名与 `\limits` / `\nolimits` / `\displaystyle`；`\sqrt[n]` 保留；公式命令解析拆分出三个 Try 辅助方法控制方法长度。
 - **构建脚本兼容性**：`build.ps1` 与 `tools/make-release.ps1` 在 PowerShell 7 派生调用 Windows PowerShell 5.1 时会把系统模块目录前置，避免继承的 `PSModulePath` 导致 `Get-FileHash` 等内置命令无法加载；现在从 pwsh 7 直接执行无需手工改环境变量。
 - **结构整理与门槛**：`Strings.Zh/En.Part1/2.cs` 的超长方法按代码块拆分并以字母后缀命名（不触发 D-04 序号命名），`PreviewBuilder.Document.AppendBlock`、`MathFormatter.ParseCommand` 等拆到方法长度阈值内；`tools/selfscore.py` 实测 `r_maint = 0.00%`（A+），`build.ps1` 的 `$MinMaintLevel` 从 `A-` 提到 `A+` 作为只降不升的棘轮；`.editorconfig` 中 14 条原 `none` 规则改为 `suggestion`，D-21 清零。

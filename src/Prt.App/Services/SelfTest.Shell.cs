@@ -588,6 +588,13 @@ internal static partial class SelfTest
             throw new InvalidOperationException("空文本统计应为 0 词 / 1 行");
         }
 
-        return $"中英混合 {words} 词 / {lines} 行，空文本 0 词 / 1 行";
+        // 增补平面 CJK 扩展 B（U+20000 / U+20001）按 Rune 各算一词，不能被代理对拆坏或漏计。
+        var supplementaryWords = DocumentStats.CountWords("\U00020000\U00020001A1");
+        if (supplementaryWords != 3)
+        {
+            throw new InvalidOperationException($"增补平面统计不符：词 {supplementaryWords}（期望 3）");
+        }
+
+        return $"中英混合 {words} 词 / {lines} 行，空文本 0 词 / 1 行，扩展 B 2 字 + 英文 1 词";
     }
 }
