@@ -1994,7 +1994,8 @@ def build_report(root: str, warnings: int | None, s_run: float | None,
     L.append("## 六、纯逻辑层等价性")
     L.append("")
     L.append("本轮全部改动**未触碰** `Prt.Core` 的结构解析、匹配、编号算法与数据结构；")
-    L.append("等价性由 `samples/` 三格式导出快照逐字节比对证明（见 `docs/质量检查表.md` 改造验收门）。")
+    L.append("等价性可用环境变量 `PRT_SELFTEST_SNAPSHOT=<目录>` 触发自检生成三格式导出与预览结构指纹快照，"
+             "并在改造前后目录之间逐字节比对（`samples/` 只是输入样例，不含预置快照；见 `docs/质量检查表.md` 改造验收门）。")
     L.append("")
 
     data = {
