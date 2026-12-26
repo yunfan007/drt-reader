@@ -6,13 +6,15 @@ namespace Prt.Core.Import;
 public static partial class HtmlImporter
 {
         /// <summary>行 / 块写入器：把 HTML 标签流累积成 PRT 文本。</summary>
-        private sealed class PrtWriter
+        private sealed partial class PrtWriter
         {
             private readonly StringBuilder _output = new();
             private readonly StringBuilder _line = new();
             private readonly Stack<ListFrame> _lists = new();
-            private readonly List<List<string>> _tableRows = new();
-            private List<string>? _tableCells;
+            private readonly List<List<TableInputCell>> _tableRows = new();
+            private List<TableInputCell>? _tableCells;
+            private int _cellColSpan = 1;
+            private int _cellRowSpan = 1;
             private string _linkHref = string.Empty;
             private int _quoteDepth;
             private bool _inPre;
@@ -62,7 +64,7 @@ public static partial class HtmlImporter
             }
     
             /// <summary>块级标签：表格行 / 单元格、标题、段落、引用、代码块、列表与条目。</summary>
-            private bool HandleBlockTag(string tag, bool isClosing)
+            private bool HandleBlockTag(string rawTag, string tag, bool isClosing)
             {
                 switch (tag)
                 {
@@ -72,15 +74,27 @@ public static partial class HtmlImporter
                             _tableRows.Add(_tableCells);
                             _tableCells = null;
                         }
-    
+
                         return true;
                     case "th" or "td":
                         if (isClosing)
                         {
                             _tableCells ??= [];
-                            _tableCells.Add(FlushLine());
+                            _tableCells.Add(new TableInputCell
+                            {
+                                Text = FlushLine(),
+                                ColSpan = _cellColSpan,
+                                RowSpan = _cellRowSpan,
+                            });
+                            _cellColSpan = 1;
+                            _cellRowSpan = 1;
                         }
-    
+                        else
+                        {
+                            _cellColSpan = ReadSpan(rawTag, "colspan");
+                            _cellRowSpan = ReadSpan(rawTag, "rowspan");
+                        }
+
                         return true;
                     case "h1" or "h2" or "h3" or "h4" or "h5" or "h6":
                         if (isClosing)
@@ -310,7 +324,7 @@ public static partial class HtmlImporter
                     return;
                 }
     
-                if (HandleBlockTag(tag, isClosing))
+                if (HandleBlockTag(rawTag, tag, isClosing))
                 {
                     return;
                 }
@@ -336,6 +350,8 @@ public static partial class HtmlImporter
                         {
                             _tableRows.Clear();
                             _tableCells = null;
+                            _cellColSpan = 1;
+                            _cellRowSpan = 1;
                         }
                         break;
                     case "hr":
@@ -493,37 +509,6 @@ public static partial class HtmlImporter
                 _output.Append('\n');
                 _lastTight = false;
             }
-    
-            private void FlushTable()
-            {
-                if (_tableRows.Count == 0)
-                {
-                    return;
-                }
-    
-                var columns = _tableRows.Max(r => r.Count);
-                var builder = new StringBuilder();
-                for (var i = 0; i < _tableRows.Count; i++)
-                {
-                    var cells = _tableRows[i].Select(EscapeCell).ToList();
-                    while (cells.Count < columns)
-                    {
-                        cells.Add(string.Empty);
-                    }
-    
-                    builder.Append("| ").Append(string.Join(" | ", cells)).Append(" |\n");
-                    if (i == 0)
-                    {
-                        builder.Append('|').Append(string.Concat(Enumerable.Repeat(" :-- |", columns))).Append('\n');
-                    }
-                }
-    
-                Commit(builder.ToString().TrimEnd('\n'));
-                _tableRows.Clear();
-            }
-    
-            private static string EscapeCell(string text) =>
-                text.Replace("|", "\\|", StringComparison.Ordinal).Replace("\n", " ", StringComparison.Ordinal).Trim();
     
             public string Finish()
             {

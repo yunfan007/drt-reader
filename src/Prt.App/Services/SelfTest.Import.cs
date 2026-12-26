@@ -3,6 +3,7 @@ using Prt.App.Views;
 using Prt.Core;
 using Prt.Core.Diagnostics;
 using Prt.Core.Import;
+using Prt.Core.Syntax;
 
 namespace Prt.App.Services;
 
@@ -14,6 +15,7 @@ internal static partial class SelfTest
         runner.Check("HTML 导入：文档头、标题去重与块级结构", () => HtmlImportCase1());
         runner.Check("HTML 导入：列表紧排、嵌套、引用与表格", () => HtmlImportCase2());
         runner.Check("HTML 导入：行内格式、实体与危险块丢弃", () => HtmlImportCase3());
+        runner.Check("HTML 导入：表格合并（colspan / rowspan）", () => HtmlImportCase5());
     }
 
     /// <summary>用例 1：输出必带文档头；title 与首个 h1 相同不重复；标题 / 段落 / div / hr / pre 正确成块。</summary>
@@ -96,6 +98,47 @@ internal static partial class SelfTest
         }
 
         return "行内标记、链接图片、命名与数字实体均正确，危险块与越界实体不崩溃";
+    }
+
+    /// <summary>用例 5：HTML 表格的 colspan / rowspan 转为管道表 `++` / `^^` 合并，且解析模型保留跨度。</summary>
+    private static string HtmlImportCase5()
+    {
+        const string html = """
+            <body><table>
+            <tr><th>地区</th><th>Q1</th><th>Q2</th></tr>
+            <tr><td rowspan="2">华东</td><td colspan="2">上半年合计</td></tr>
+            <tr><td>80</td><td>90</td></tr>
+            <tr><td colspan="2" rowspan="2">备注</td><td>说明</td></tr>
+            <tr><td>尾</td></tr>
+            </table></body>
+            """;
+        var prt = HtmlImporter.Convert(html);
+        RequireContains(prt, "| 地区 | Q1 | Q2 |\n| :-- | :-- | :-- |\n| 华东 | 上半年合计 | ++ |\n| ^^ | 80 | 90 |");
+        RequireContains(prt, "| 备注 | ++ | 说明 |\n| ^^ |  | 尾 |");
+
+        var document = PrtParser.Parse(prt, new PrtOptions { RequireDocumentHeader = true });
+        if (document.HasErrors)
+        {
+            var first = document.SortedDiagnostics.First(d => d.Severity == DiagnosticSeverity.Error);
+            throw new InvalidOperationException("合并表格导入解析出错：" + first.Format() + "\n" + prt);
+        }
+
+        var table = document.Root.Children.OfType<PipeTableBlock>().Single().Table;
+        var region = table.BodyRows[0].Cells[0];
+        var half = table.BodyRows[0].Cells[1];
+        var note = table.BodyRows[2].Cells[0];
+        if (table.ColumnCount != 3
+            || table.BodyRows.Count != 4
+            || region.RowSpan != 2
+            || half.ColumnSpan != 2
+            || note.ColumnSpan != 2
+            || note.RowSpan != 2)
+        {
+            throw new InvalidOperationException(
+                $"合并跨度未保留：列={table.ColumnCount} 行={table.BodyRows.Count} 地区={region.RowSpan} 上半年={half.ColumnSpan} 备注={note.ColumnSpan}x{note.RowSpan}");
+        }
+
+        return "colspan / rowspan 转为 ++ / ^^，解析后跨度保留且 0 错误（含 2×2 合并）";
     }
 
     /// <summary>用例 4：菜单导入路径落到新标签——未命名、标脏、带标题星号且正文可严格解析。</summary>
