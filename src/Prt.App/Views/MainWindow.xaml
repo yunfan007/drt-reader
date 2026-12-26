@@ -100,6 +100,7 @@
                     <Separator />
                     <MenuItem Header="{loc:Loc menu.file.save}" InputGestureText="Ctrl+S" Click="OnSaveClick" />
                     <MenuItem Header="{loc:Loc menu.file.saveas}" InputGestureText="Ctrl+Shift+S" Click="OnSaveAsClick" />
+                    <MenuItem x:Name="SaveAllMenuItem" Header="{loc:Loc menu.file.saveall}" Click="OnSaveAllClick" />
                     <MenuItem Header="{loc:Loc menu.file.reload}" Click="OnReloadClick" />
                     <Separator />
                     <MenuItem Header="{loc:Loc menu.file.closetab}" InputGestureText="Ctrl+W" Click="OnCloseTabClick" />

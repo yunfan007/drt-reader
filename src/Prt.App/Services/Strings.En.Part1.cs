@@ -38,6 +38,10 @@ internal static partial class Strings
         map["tab.menu.closeothers"] = "Close Other Tabs";
         map["tab.menu.closeall"] = "Close All Tabs";
         map["tab.menu.copypath"] = "Copy File Path";
+        map["menu.file.saveall"] = "Save All";
+        map["status.saveall.none"] = "All documents are already saved";
+        map["status.saveall.done"] = "Saved {0} document(s)";
+        map["status.saveall.aborted"] = "Save All stopped (a document was not saved or was cancelled)";
         map["status.tab.copiedpath"] = "File path copied: {0}";
         map["status.tab.copypath.failed"] = "Could not copy the file path; try again later";
         map["settings.resetall"] = "Restore Defaults";

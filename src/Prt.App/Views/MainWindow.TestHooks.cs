@@ -31,6 +31,11 @@ public partial class MainWindow : Window
     /// <summary>经与快捷键相同的路径循环切换标签页（自检用）。</summary>
     internal void SwitchTabForTest(int delta) => SwitchTab(delta);
 
+    /// <summary>经与菜单相同的路径执行「全部保存」（自检用，只用于无脏文档路径）。</summary>
+    internal Task SaveAllForTestAsync() => SaveAllAsync();
+
+    internal string StatusMessageForTest => StatusMessageText.Text;
+
     /// <summary>按磁盘路径查找标签；返回 <c>null</c> 表示未找到。</summary>
     internal TabEntry? FindTabByPathForTest(string fullPath)
     {

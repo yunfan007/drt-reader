@@ -38,6 +38,10 @@ internal static partial class Strings
         map["tab.menu.closeothers"] = "关闭其他标签";
         map["tab.menu.closeall"] = "关闭全部标签";
         map["tab.menu.copypath"] = "复制文件路径";
+        map["menu.file.saveall"] = "全部保存";
+        map["status.saveall.none"] = "所有文档均无未保存修改";
+        map["status.saveall.done"] = "已保存 {0} 个文档";
+        map["status.saveall.aborted"] = "保存全部已中止（有文档未保存或已取消）";
         map["status.tab.copiedpath"] = "已复制文件路径：{0}";
         map["status.tab.copypath.failed"] = "复制文件路径失败，请稍后重试";
         map["settings.resetall"] = "恢复默认设置";

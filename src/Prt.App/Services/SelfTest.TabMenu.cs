@@ -58,6 +58,14 @@ internal static partial class SelfTest
             throw new InvalidOperationException($"首个上一个标签应回绕到 2，实际 {window.Tabs.SelectedIndex}");
         }
 
+        // 全部保存：没有未保存修改时只给出提示，不弹保存对话框、不改标签。
+        await window.SaveAllForTestAsync();
+        var saveAllNone = Localizer.T("status.saveall.none");
+        if (!string.Equals(window.StatusMessageForTest, saveAllNone, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException($"无脏文档时全部保存状态文案异常：{window.StatusMessageForTest}");
+        }
+
         window.CloseOtherTabsForTest(second.Model);
         if (window.Tabs.Items.Count != 1 || !ReferenceEquals(window.ActiveEntryForTest, second))
         {
@@ -73,7 +81,7 @@ internal static partial class SelfTest
         }
 
         _ = third;
-        return "标签右键菜单 4 个操作齐全；关闭其他保留并选中目标标签，关闭全部后落回空白标签；循环切换正反向均回绕";
+        return "标签右键菜单 4 个操作齐全；关闭其他保留并选中目标标签，关闭全部后落回空白标签；循环切换正反向均回绕；无脏文档时全部保存给提示";
     }
 
     private static void AssertMenuItem(ContextMenu menu, int index, string key)
