@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases"><img src="https://img.shields.io/badge/release-1.0.0-2f6f4f" alt="release"></a>
+  <a href="../../releases"><img src="https://img.shields.io/badge/release-1.1.0-2f6f4f" alt="release"></a>
   <img src="https://img.shields.io/badge/.NET-8.0-512bd4" alt=".NET 8">
   <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078d4" alt="Windows">
   <img src="https://img.shields.io/badge/UI-WPF%20原生%20·%20无%20WebView-6b4fbb" alt="WPF">
@@ -40,7 +40,7 @@ DRT 的做法是把这三件事合到一个格式里：
 
 ## 30 秒上手
 
-1. 到 [Releases](../../releases) 下载 **安装包**（`DRT-Reader-1.0.0-setup.exe`）或 **便携包**（`DRT-Reader-1.0.0-win-x64-portable.zip`，解压后双击 `Start DRT Reader.cmd`，不装 .NET）。
+1. 到 [Releases](../../releases) 下载 **安装包**（`DRT-Reader-1.1.0-setup.exe`）或 **便携包**（`DRT-Reader-1.1.0-win-x64-portable.zip`，解压后双击 `Start DRT Reader.cmd`，不装 .NET）。
 2. 打开程序 → `文件 → 打开示例文档`，或直接双击任意 `.prt` 文件。
 3. 想看写法？按 `F1` 打开内置教程（13 课，可逐课跟着练）。
 
@@ -173,7 +173,7 @@ dotnet exec src\Prt.App\bin\Release\net8.0-windows\Prt.App.dll --selftest selfte
 
 ## 状态
 
-- 版本 **1.0.0**（声明等级 CORE；条款基准 DRT v6.2 / 2026-10-20）
+- 版本 **1.1.0**（声明等级 CORE；条款基准 DRT v6.2 / 2026-10-20）
 - 启动自检 **283 项全通过**；仓库级构建 0 警告 0 错误
 - 计算能力按 COMP 章条款逐项实现（白名单、伪内存、类、交互组件）；EXT 的 chart / `[[math]]` / 附件存储区 / equation 的 LaTeX 最小子集均已实现，但未做全量 EXT 交叉核验，等级仍保守声明 CORE，不按等级声明 EXT / COMP
 - 已知缺口（G-1…G-8）逐条列在[标准对照表](docs/标准对照表.md)第六节

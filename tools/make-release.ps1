@@ -1,4 +1,5 @@
-﻿# 组装 1.0.0 发行物：便携包目录 + 便携 zip + 安装包改名 + 标准文本 + 校验和。
+﻿# 组装发行物：便携包目录 + 便携 zip + 安装包改名 + 标准文本 + 校验和。
+# 版本号单一来源为安装器工程文件，避免多处手写版本号漂移。
 # 只读用 publish\ 下已产出的东西，不重新编译；重复执行会整目录重建便携包。
 $ErrorActionPreference = 'Stop'
 # 从 PowerShell 7 派生调用 Windows PowerShell 5.1 时，继承的 PSModulePath 可能缺少 5.1 自带模块目录，
@@ -12,7 +13,10 @@ if ($PSVersionTable.PSEdition -eq 'Desktop') {
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $root    = Split-Path -Parent $PSScriptRoot
-$version = '1.0.0'
+$versionSource = Join-Path $root 'src\Prt.Installer\Prt.Installer.csproj'
+$versionMatch = Select-String -LiteralPath $versionSource -Pattern '<Version>([^<]+)</Version>' | Select-Object -First 1
+if ($null -eq $versionMatch) { throw ('无法从安装器工程读取版本号：' + $versionSource) }
+$version = $versionMatch.Matches[0].Groups[1].Value.Trim()
 $portableDir = Join-Path $root ('publish\portable\DRT-Reader-' + $version)
 $releaseDir  = Join-Path $root 'publish\release'
 
@@ -33,8 +37,8 @@ Copy-Item -LiteralPath (Join-Path $root 'standard\README.md')   -Destination $st
 Copy-Item -LiteralPath (Join-Path $root 'LICENSE.md') -Destination $portableDir
 Copy-Item -LiteralPath (Join-Path $root 'README.md')  -Destination $portableDir
 
-$readme = @'
-DRT Reader 1.0.0 便携版
+$readme = @"
+DRT Reader $version 便携版
 =======================
 
 双击 Start DRT Reader.cmd 即可运行，不需要另装 .NET。
@@ -55,7 +59,7 @@ DRT Reader 1.0.0 便携版
 
 注意：程序目录必须可写（设置、会话、授权都落在程序目录），请勿放到 Program Files 下运行。
 卸载：直接删掉整个文件夹即可；本便携版不写注册表、不写 %APPDATA%。
-'@
+"@
 Set-Content -LiteralPath (Join-Path $portableDir '如何运行.txt') -Value $readme -Encoding UTF8
 
 $start = @'

@@ -9,7 +9,7 @@ public sealed record InstallOutcome
 {
     public string InstallDirectory { get; init; } = string.Empty;
     public string LauncherPath { get; init; } = string.Empty;
-    public string Version { get; init; } = "1.0.0";
+    public string Version { get; init; } = "1.1.0";
     public string InstalledAt { get; init; } = string.Empty;
 
     /// <summary>本次是否释放了便携运行时。</summary>

@@ -32,7 +32,7 @@ public partial class SplashWindow : Window
 
     /// <summary>程序版本号（取程序集版本的前三段）。</summary>
     public static string AppVersion
-        => typeof(SplashWindow).Assembly.GetName().Version?.ToString(3) ?? "1.0.0";
+        => typeof(SplashWindow).Assembly.GetName().Version?.ToString(3) ?? "1.1.0";
 
     /// <summary>
     /// 主窗口就绪后调用：等足最短时长再淡出并关闭。

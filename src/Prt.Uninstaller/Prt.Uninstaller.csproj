@@ -28,8 +28,8 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <Version>1.0.0</Version>
-    <FileVersion>1.0.0.0</FileVersion>
+    <Version>1.1.0</Version>
+    <FileVersion>1.1.0.0</FileVersion>
     <Product>DRT 阅读器</Product>
     <Company>Perisc Club</Company>
     <Description>卸载 DRT 阅读器</Description>

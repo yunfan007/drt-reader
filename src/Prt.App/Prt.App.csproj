@@ -22,6 +22,9 @@
       开发期需要直接跑时，用 dotnet run 指定本工程，或 dotnet exec Prt.App.dll。
     -->
     <UseAppHost>false</UseAppHost>
+    <!-- 程序集版本供启动界面与「关于」显示，与安装器/卸载器保持同一发行版本号。 -->
+    <Version>1.1.0</Version>
+    <FileVersion>1.1.0.0</FileVersion>
   </PropertyGroup>
 
   <!--

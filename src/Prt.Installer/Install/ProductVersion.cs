@@ -6,5 +6,5 @@ namespace Prt.Installer.Install;
 public static class ProductVersion
 {
     public static string Current { get; } = Assembly.GetExecutingAssembly().GetName().Version?.ToString()
-                                            ?? "1.0.0";
+                                            ?? "1.1.0";
 }

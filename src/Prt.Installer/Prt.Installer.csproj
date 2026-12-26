@@ -44,8 +44,8 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <Version>1.0.0</Version>
-    <FileVersion>1.0.0.0</FileVersion>
+    <Version>1.1.0</Version>
+    <FileVersion>1.1.0.0</FileVersion>
     <Product>DRT 阅读器</Product>
     <Company>Perisc Club</Company>
     <Description>DRT 阅读器安装器（自带运行时，按用户安装）</Description>
