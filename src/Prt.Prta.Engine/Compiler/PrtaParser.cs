@@ -18,7 +18,7 @@ internal static partial class PrtaParser
         "CALL", "RETURN",
         "LIST_NEW", "LIST_LEN", "LIST_GET", "LIST_PUSH",
         "MAP_NEW", "MAP_GET", "MAP_SET", "MAP_KEYS", "MAP_VALUES",
-        "PUSH", "POP", "EMIT", "LOADVAR", "LOADPORT", "HALT", "NOP",
+        "PUSH", "POP", "EMIT", "LOADVAR", "LOADPORT", "LOADMETA", "HALT", "NOP",
         // 伪内存与指针（13.12、20.7.1）
         "MEM_ALLOC", "MEM_FREE", "MEM_LEN", "MEM_COPY", "MEM_LOAD_B", "MEM_STORE_B",
         "MEM_LOAD", "MEM_STORE",

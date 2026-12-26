@@ -22,6 +22,7 @@ internal static partial class SelfTest
         runner.Check("诊断三类计数", () => ProblemCase3());
         runner.Check("诊断上下条回绕", () => ProblemCase4());
         runner.Check("诊断面板界面接线", () => ProblemCase5());
+        runner.Check("诊断过滤档位随设置持久化", () => ProblemCase6());
     }
 
     /// <summary>用例 1：`文件:行:列: 严重度 代码: 消息`，文件缺省写作 `&lt;内存&gt;`。</summary>
@@ -168,5 +169,40 @@ internal static partial class SelfTest
         }
 
         return "列表 / 计数 / 四项过滤 / 空态 / 可点状态栏均就位";
+    }
+
+    /// <summary>用例 6：过滤档位保存到设置并回放，非法值回退到全部（D1-4）。</summary>
+    private static string ProblemCase6()
+    {
+        var settings = new AppSettings { ProblemFilter = "bogus" };
+        settings.Normalize();
+        if (settings.ProblemFilter != "All")
+        {
+            throw new InvalidOperationException($"非法过滤档位应回退 All，实测 {settings.ProblemFilter}");
+        }
+
+        settings.ProblemFilter = "Warning";
+        if (settings.Clone().ProblemFilter != "Warning")
+        {
+            throw new InvalidOperationException("Clone 未保留过滤档位");
+        }
+
+        var window = new MainWindow();
+        try
+        {
+            window.ApplySettingsForTest(new AppSettings { ProblemFilter = "Warning" });
+            if (window.ProblemFilterBox.SelectedIndex != 2
+                || window.CaptureSettingsForTest().ProblemFilter != "Warning")
+            {
+                throw new InvalidOperationException(
+                    $"过滤档位回放不符：索引={window.ProblemFilterBox.SelectedIndex}，捕获={window.CaptureSettingsForTest().ProblemFilter}");
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        return "非法值回退 All，Warning 可回放并保持下拉框同步";
     }
 }

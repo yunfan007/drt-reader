@@ -242,6 +242,24 @@ internal sealed partial class BlockParser
         return false;
     }
 
+    /// <summary>写入 meta.date 并按 8.1 校验形态：只接受 YYYY-MM-DD，严格报错、宽松记警告。</summary>
+    private void AssignMetaDate(PrtMetadata metadata, string value, int line, int column)
+    {
+        metadata.Date = value;
+        if (ParsingHelpers.TryParseMetaDate(value, out _))
+        {
+            return;
+        }
+
+        ParsingHelpers.Report(
+            _diagnostics,
+            _options.Strict,
+            PrtDiagnosticCodes.InvalidMetaEntry,
+            $"元数据 date 必须是合法日期（YYYY-MM-DD，固定位数）：「{value}」",
+            line,
+            column);
+    }
+
     private PrtBlock ParseMetaBlock(int openerIndex, int line, int column)
     {
         var (body, _) = CaptureStructuredBody(openerIndex, "meta", ignoreBareEnd: true);
@@ -277,7 +295,7 @@ internal sealed partial class BlockParser
                 case "subtitle": metadata.Subtitle = value; break;
                 case "author": metadata.Authors.Add(value); break;
                 case "version": metadata.Version = value; break;
-                case "date": metadata.Date = value; break;
+                case "date": AssignMetaDate(metadata, value, line, column); break;
                 case "timezone": metadata.Timezone = value; break;
                 case "lang": metadata.Language = value; break;
                 case "theme": metadata.Theme = value; break;

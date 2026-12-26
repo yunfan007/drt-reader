@@ -60,7 +60,7 @@ public static class PrtParser
         if (hasComputation && effectiveOptions.EnableComputation)
         {
             // 阶段 ⑤⑥（标准 4.5）：真的执行 run 块，并把端口序列回填到 [[output:ID]] 的位置。
-            computation = ComputationPass.Run(root, effectiveOptions, diagnostics, out session);
+            computation = ComputationPass.Run(root, metadata, effectiveOptions, diagnostics, out session);
         }
         else if (hasComputation)
         {

@@ -152,6 +152,9 @@ internal sealed partial class PrtaInterpreter
             case "LOADPORT":
                 ExecuteLoadPort(instruction, frame);
                 return;
+            case "LOADMETA":
+                ExecuteLoadMeta(instruction, frame);
+                return;
             case "NEW" or "GET" or "SET":
                 ExecuteClass(instruction, frame);
                 return;
@@ -303,6 +306,13 @@ internal sealed partial class PrtaInterpreter
         }
 
         Write(instruction.Operands[0], frame, result);
+    }
+
+    /// <summary><c>LOADMETA</c> 读编译期元信息快照（14.9）；缺键或未注入一律得 <c>null</c>。</summary>
+    private void ExecuteLoadMeta(ParsedInstruction instruction, PrtaFrame frame)
+    {
+        var path = RequireString(DecodeImmediate(instruction.Operands[1]), "LOADMETA 的源路径");
+        Write(instruction.Operands[0], frame, _meta.Resolve(path));
     }
 
     /// <summary><c>CALL @id, rdst, 实参…</c>：在同一份文档执行上下文里调用另一个运行块。</summary>

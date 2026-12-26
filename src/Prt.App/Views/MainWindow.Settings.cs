@@ -35,6 +35,10 @@ public partial class MainWindow : Window
         ApplyOutlineVisibility();
         ApplyProblemsVisibility();
 
+        _problemFilter = ParseProblemFilter(settings.ProblemFilter);
+        SelectProblemFilterItem();
+        UpdateProblems();
+
         WordWrapMenuItem.IsChecked = settings.WordWrap;
         StrictMenuItem.IsChecked = settings.StrictMode;
 
@@ -84,6 +88,7 @@ public partial class MainWindow : Window
         settings.StrictMode = StrictMenuItem.IsChecked == true;
         settings.ShowOutline = ShowOutlineMenuItem.IsChecked == true;
         settings.ShowProblems = ShowProblemsMenuItem.IsChecked == true;
+        settings.ProblemFilter = _problemFilter.ToString();
         settings.Zoom = ActiveView?.Zoom ?? SettingsStore.Current.Zoom;
         settings.EnableSafetyProtection = SettingsStore.Current.EnableSafetyProtection;
         return settings;

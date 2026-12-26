@@ -47,6 +47,9 @@ public sealed class AppSettings
     /// <summary>是否显示诊断面板。</summary>
     public bool ShowProblems { get; set; }
 
+    /// <summary>诊断面板过滤档位：<c>All</c> / <c>Error</c> / <c>Warning</c> / <c>Info</c>。</summary>
+    public string ProblemFilter { get; set; } = "All";
+
     /// <summary>教程结业测试的历史最好成绩（百分制）；-1 表示还没考过。</summary>
     public int TutorialBestScore { get; set; } = -1;
 
@@ -92,6 +95,7 @@ public sealed class AppSettings
         SplashImage = SplashImage,
         ShowOutline = ShowOutline,
         ShowProblems = ShowProblems,
+        ProblemFilter = ProblemFilter,
         TutorialBestScore = TutorialBestScore,
         TutorialPracticeDone = [.. TutorialPracticeDone],
         EnableLargeFileSupport = EnableLargeFileSupport,
@@ -114,6 +118,10 @@ public sealed class AppSettings
         Language = Language is Localizer.Chinese or Localizer.English or Localizer.SystemDefault
             ? Language
             : Localizer.SystemDefault;
+
+        ProblemFilter = ProblemFilter is "All" or "Error" or "Warning" or "Info"
+            ? ProblemFilter
+            : "All";
 
         Zoom = Math.Clamp(double.IsFinite(Zoom) ? Zoom : 1d, 0.5d, 2d);
 

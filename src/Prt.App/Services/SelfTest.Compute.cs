@@ -505,6 +505,129 @@ internal static partial class SelfTest
 
             return "零错误，类体按源码输出";
         });
+
+        RunLoadMetaReadCase(runner);
+        RunLoadMetaErrorCase(runner);
+        RunLoadMetaInjectionCase(runner);
+    }
+
+    /// <summary>LOADMETA 读取元信息与 page.*，缺键为 null（8.1 / 14.9）。</summary>
+    private static void RunLoadMetaReadCase(CaseRunner runner)
+    {
+        runner.Check("LOADMETA 读取元信息与 page.*，缺键为 null（14.9）", () =>
+        {
+            const string text = "::: meta\n"
+                                + "title: 元信息示例\n"
+                                + "author: 甲\n"
+                                + "author: 乙\n"
+                                + "date: 2026-09-13\n"
+                                + "version: 1.2\n"
+                                + "toc: true\n"
+                                + "custom.owner: 项目组\n"
+                                + "::: end meta\n\n"
+                                + "标题：[[output:标题]] 日期：[[output:日期]] 版本：[[output:版本]]\n"
+                                + "作者：[[output:作者]] 目录：[[output:目录]] 缺键：[[output:缺键]] 自定义：[[output:自定义]]\n\n"
+                                + "::: run\n"
+                                + "LOADMETA r0, \"page.title\"\nEMIT @标题, r0\n"
+                                + "LOADMETA r1, \"page.date\"\nEMIT @日期, r1\n"
+                                + "LOADMETA r2, \"meta:version\"\nEMIT @版本, r2\n"
+                                + "LOADMETA r3, \"meta:author\"\nEMIT @作者, r3\n"
+                                + "LOADMETA r4, \"meta:toc\"\nEMIT @目录, r4\n"
+                                + "LOADMETA r5, \"meta:not-declared\"\nEMIT @缺键, r5\n"
+                                + "LOADMETA r6, \"meta:custom.owner\"\nEMIT @自定义, r6\n"
+                                + "::: end run\n";
+            AssertEqual("元信息示例", PortText(text, "标题"), "page.title");
+            AssertEqual("2026-09-13", PortText(text, "日期"), "page.date");
+            AssertEqual("1.2", PortText(text, "版本"), "meta:version");
+            AssertEqual("甲\n乙", PortText(text, "作者"), "meta:author 多条");
+            AssertEqual("true", PortText(text, "目录"), "meta:toc");
+            AssertEqual("null", PortText(text, "缺键"), "缺键应为 null");
+            AssertEqual("项目组", PortText(text, "自定义"), "meta:custom.owner");
+            return "page.title / page.date / 多作者 / 布尔 / 缺键 / 自定义键均符合";
+        });
+    }
+
+    /// <summary>LOADMETA 非法源路径 E_LEX；非法 meta.date 的严格 / 宽松分流（8.1 / 14.9）。</summary>
+    private static void RunLoadMetaErrorCase(CaseRunner runner)
+    {
+        runner.Check("LOADMETA 非法源路径报 E_LEX；非法 meta.date 严格报错、宽松不注入 page.date（8.1 / 14.9）", () =>
+        {
+            const string badPath = "值：[[output:值]]\n\n::: run\nLOADMETA r0, \"page.unknown\"\nEMIT @值, r0\n::: end run\n";
+            RequireStaticError(badPath, "E_LEX", "LOADMETA 非法源路径");
+            RequireStaticError("值：[[output:值]]\n\n::: run\nLOADMETA r0, page.title\nEMIT @值, r0\n::: end run\n", "E_LEX", "LOADMETA 非字面量源路径");
+            RequireStaticError("值：[[output:值]]\n\n::: run\nLOADMETA r0, \"meta:\"\nEMIT @值, r0\n::: end run\n", "E_LEX", "LOADMETA 空键");
+
+            const string badDate = "::: meta\ndate: 2026-02-30\n::: end meta\n\n"
+                                  + "日期：[[output:日期]] 原文：[[output:原文]]\n\n"
+                                  + "::: run\nLOADMETA r0, \"page.date\"\nEMIT @日期, r0\n"
+                                  + "LOADMETA r1, \"meta:date\"\nEMIT @原文, r1\n::: end run\n";
+            var strict = PrtParser.Parse(badDate, new PrtOptions { EnableComputation = true });
+            if (!strict.SortedDiagnostics.Any(d => d.Code == PrtDiagnosticCodes.InvalidMetaEntry && d.Severity == DiagnosticSeverity.Error))
+            {
+                throw new InvalidOperationException("严格模式未拒绝非法 meta.date："
+                                                    + string.Join(" / ", strict.SortedDiagnostics.Select(d => d.Format())));
+            }
+
+            var lenient = PrtParser.Parse(badDate, new PrtOptions { EnableComputation = true, Strict = false });
+            AssertEqual("null", LenientPort(lenient, "日期"), "宽松模式 page.date 不得注入非法日期");
+            AssertEqual("2026-02-30", LenientPort(lenient, "原文"), "宽松模式 meta:date 保留原文");
+            return "非法路径 E_LEX；2026-02-30 严格报错，宽松下 page.date=null、原文保留";
+        });
+    }
+
+    /// <summary>取宽松模式下输出端口的最终显示值。</summary>
+    private static string LenientPort(PrtDocument document, string portId)
+    {
+        return document.Root.Children.OfType<ParagraphBlock>()
+                   .SelectMany(p => p.Inlines).OfType<OutputPortInline>()
+                   .FirstOrDefault(p => p.PortId == portId)?.Value
+               ?? string.Empty;
+    }
+
+    /// <summary>LOADMETA 的 env:/f: 注入与代码生成（14.9 / 附录 D）。</summary>
+    private static void RunLoadMetaInjectionCase(CaseRunner runner)
+    {
+        runner.Check("LOADMETA 支持 env:/f: 注入，代码生成产 meta.get（14.9 / 附录 D）", () =>
+        {
+            const string body = "LOADMETA r0, \"env:entry\"\nEMIT @甲, r0\n"
+                                + "LOADMETA r1, \"f:种子\"\nEMIT @乙, r1\n"
+                                + "LOADMETA r2, \"env:missing\"\nEMIT @丙, r2";
+            var ports = new Dictionary<string, string>(StringComparer.Ordinal);
+            var blocks = new List<PrtaBlock>
+            {
+                new("甲", null, "prtopt", ports, 0, string.Empty),
+                new("乙", null, "prtopt", ports, 1, string.Empty),
+                new("丙", null, "prtopt", ports, 2, string.Empty),
+                new("b0", null, null, ports, 3, body),
+            };
+            var options = new PrtaRunOptions
+            {
+                Metadata = new PrtaMetaValues
+                {
+                    Environment = new Dictionary<string, PrtaValue>(StringComparer.Ordinal) { ["entry"] = PrtaValue.FromString("main") },
+                    Externals = new Dictionary<string, PrtaValue>(StringComparer.Ordinal) { ["种子"] = PrtaValue.FromInteger(42) },
+                },
+            };
+            var result = PrtaRunner.Run(blocks, ["甲", "乙", "丙"], runOptions: options);
+            if (!result.Executed || result.Error is not null)
+            {
+                throw new InvalidOperationException("注入夹具未成功执行：" + (result.Error?.Code ?? "未执行")
+                                                    + " / " + string.Join(" | ", result.Diagnostics.Select(d => d.Code + ":" + d.Message)));
+            }
+
+            AssertEqual("main", result.Ports["甲"].Values[0].ToDisplayText(), "env:entry");
+            AssertEqual("42", result.Ports["乙"].Values[0].ToDisplayText(), "f:种子");
+            AssertEqual("null", result.Ports["丙"].Values[0].ToDisplayText(), "缺 env 注入为 null");
+
+            var js = PrtaCompiler.CompileBlock(blocks[^1]);
+            if (!js.Contains("var meta   = env.meta;", StringComparison.Ordinal)
+                || !js.Contains("meta.get(\"env:entry\")", StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException("代码生成缺少 env.meta / meta.get");
+            }
+
+            return "env:entry=main，f:种子=42，缺注入=null，生成代码含 env.meta";
+        });
     }
 
     /// <summary>定点数与修约（12.2.1）：数值语义的口径全在这两条上。</summary>

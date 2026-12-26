@@ -84,6 +84,7 @@ internal static partial class SelfTest
                 Language = "fr",
                 Zoom = 99d,
                 SplashImage = "   ",
+                ProblemFilter = "bogus",
             };
 
             settings.Normalize();
@@ -92,13 +93,14 @@ internal static partial class SelfTest
                 || settings.DefaultViewMode != AppSettings.ViewModeSplit
                 || settings.Language != Localizer.SystemDefault
                 || Math.Abs(settings.Zoom - 2d) > 0.001
-                || settings.SplashImage is not null)
+                || settings.SplashImage is not null
+                || settings.ProblemFilter != "All")
             {
                 throw new InvalidOperationException(
-                    $"收敛结果不符：主题={settings.PreviewTheme} 视图={settings.DefaultViewMode} 语言={settings.Language} 缩放={settings.Zoom} 启动图={settings.SplashImage}");
+                    $"收敛结果不符：主题={settings.PreviewTheme} 视图={settings.DefaultViewMode} 语言={settings.Language} 缩放={settings.Zoom} 启动图={settings.SplashImage} 过滤={settings.ProblemFilter}");
             }
 
-            return "非法取值全部回退默认，缩放钳制到 2.0，空白启动图名清空";
+            return "非法取值全部回退默认，缩放钳制到 2.0，空白启动图名清空，非法过滤档位回退 All";
     }
 
     /// <summary>用例 15：界面词条中英一致</summary>

@@ -28,11 +28,13 @@ internal static class ComputationPass
 {
     /// <summary>执行文档中的运行块；未启用计算或没有计算结构时返回 <c>null</c>。</summary>
     /// <param name="root">语法树根。</param>
+    /// <param name="metadata">文档元数据（供 <c>LOADMETA</c> 读取）。</param>
     /// <param name="options">解析选项（严格模式等）。</param>
     /// <param name="diagnostics">诊断袋。</param>
     /// <param name="session">本次运行建立的计算会话（15.9）；没有可执行内容时为 <c>null</c>。</param>
     public static PrtaRunResult? Run(
         DocumentBlock root,
+        PrtMetadata metadata,
         PrtOptions options,
         DiagnosticBag diagnostics,
         out PrtaSession? session)
@@ -52,7 +54,7 @@ internal static class ComputationPass
             blocks,
             ports.Select(p => p.Node.PortId),
             [.. classBlocks.Select(c => c.Source)],
-            new PrtaRunOptions(),
+            new PrtaRunOptions { Metadata = MetaNamespace.Build(metadata) },
             out var engineDiagnostics,
             out var error);
         var result = BuildResult(created, ports, engineDiagnostics, error);

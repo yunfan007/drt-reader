@@ -211,11 +211,43 @@ public partial class MainWindow : Window
 
     private void OnProblemFilterChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (ProblemFilterBox.SelectedItem is ComboBoxItem { Tag: string tag }
-            && Enum.TryParse<ProblemFilter>(tag, ignoreCase: true, out var filter))
+        if (ProblemFilterBox?.SelectedItem is ComboBoxItem { Tag: string tag }
+            && Enum.TryParse<ProblemFilter>(tag, ignoreCase: true, out var filter)
+            && Enum.IsDefined(filter))
         {
+            if (_problemFilter == filter)
+            {
+                return;
+            }
+
             _problemFilter = filter;
             UpdateProblems();
+            PersistUiSettings();
+        }
+    }
+
+    /// <summary>把设置中的过滤档位收敛为合法枚举值；任何非法值回退到全部。</summary>
+    internal static ProblemFilter ParseProblemFilter(string? text)
+        => Enum.TryParse<ProblemFilter>(text, ignoreCase: true, out var filter) && Enum.IsDefined(filter)
+            ? filter
+            : ProblemFilter.All;
+
+    /// <summary>把下拉框选中项同步到当前过滤档位（不通过事件再次持久化）。</summary>
+    private void SelectProblemFilterItem()
+    {
+        if (ProblemFilterBox is null)
+        {
+            return;
+        }
+
+        for (var i = 0; i < ProblemFilterBox.Items.Count; i++)
+        {
+            if (ProblemFilterBox.Items[i] is ComboBoxItem { Tag: string tag }
+                && string.Equals(tag, _problemFilter.ToString(), StringComparison.Ordinal))
+            {
+                ProblemFilterBox.SelectedIndex = i;
+                return;
+            }
         }
     }
 

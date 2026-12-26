@@ -175,6 +175,9 @@ internal static partial class PrtaAnalyzer
             case "LOADVAR" or "LOADPORT":
                 AnalyzeVarPortInstruction(instruction, block, blockById, options, declared, diagnostics);
                 return true;
+            case "LOADMETA":
+                AnalyzeLoadMetaInstruction(instruction, block, declared, diagnostics);
+                return true;
             case "ADD" or "SUB" or "MUL" or "DIV" or "MOD" or "AND" or "OR":
                 AnalyzeArithmeticInstruction(instruction, block, declared, diagnostics);
                 return true;
@@ -381,6 +384,69 @@ internal static partial class PrtaAnalyzer
 
                 break;
         }
+    }
+
+    /// <summary>LOADMETA 的目的可写与源路径字面量（标准 14.9 的四种来源）。</summary>
+    private static void AnalyzeLoadMetaInstruction(ParsedInstruction instruction, PrtaBlock block, HashSet<string> declared, List<PrtaDiagnostic> diagnostics)
+    {
+        var line = instruction.Line;
+        var operands = instruction.Operands;
+        RequireOperandCount(operands, 2, "LOADMETA", block.Id, line, diagnostics);
+        if (operands.Count != 2)
+        {
+            return;
+        }
+
+        RequireWritableDest(operands[0], declared, block.Id, line, diagnostics);
+        if (!TryReadMetaPath(operands[1], out var path))
+        {
+            diagnostics.Add(new PrtaDiagnostic("E_LEX", block.Id, line,
+                "LOADMETA 的源路径必须是带引号的字符串字面量：" + operands[1].Text));
+            return;
+        }
+
+        if (!IsValidMetaPath(path))
+        {
+            diagnostics.Add(new PrtaDiagnostic("E_LEX", block.Id, line,
+                "LOADMETA 的源路径必须是 meta:键 / page.title / page.date / env:名 / f:名 之一：" + path));
+        }
+    }
+
+    /// <summary>取第二操作数的字符串字面量文本；不是字符串字面量时返回 <c>false</c>。</summary>
+    private static bool TryReadMetaPath(Operand operand, out string path)
+    {
+        path = string.Empty;
+        if (operand.Kind != OperandKind.Immediate
+            || operand.Text.Length < 2
+            || operand.Text[0] != '"'
+            || operand.Text[^1] != '"')
+        {
+            return false;
+        }
+
+        var decoded = Runtime.PrtaLiterals.Decode(operand);
+        path = decoded.Text ?? string.Empty;
+        return true;
+    }
+
+    private static bool IsValidMetaPath(string path)
+    {
+        if (path.StartsWith("meta:", StringComparison.Ordinal))
+        {
+            return path.Length > "meta:".Length;
+        }
+
+        if (path is "page.title" or "page.date")
+        {
+            return true;
+        }
+
+        if (path.StartsWith("env:", StringComparison.Ordinal))
+        {
+            return path.Length > "env:".Length;
+        }
+
+        return path.StartsWith("f:", StringComparison.Ordinal) && path.Length > "f:".Length;
     }
 
     /// <summary>三操作数算术 / 逻辑指令。</summary>

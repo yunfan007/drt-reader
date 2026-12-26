@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using System.Globalization;
+using System.Text;
 using Prt.Core.Diagnostics;
 using Prt.Core.Syntax;
 
@@ -278,6 +279,24 @@ internal static partial class ParsingHelpers
             sb.Append(c);
         }
         return sb.ToString();
+    }
+
+    /// <summary>
+    /// 解析 meta.date（标准 8.1）：只接受固定位数的公历日期 <c>YYYY-MM-DD</c>，
+    /// 不得携带时刻、单位数月份或斜杠写法。
+    /// </summary>
+    public static bool TryParseMetaDate(string? text, out DateTime date)
+    {
+        date = default;
+        if (text is null || text.Length != 10
+            || !IsDigits(text, 0, 4) || text[4] != '-'
+            || !IsDigits(text, 5, 2) || text[7] != '-'
+            || !IsDigits(text, 8, 2))
+        {
+            return false;
+        }
+
+        return DateTime.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
     }
 
     /// <summary>判断字符串是否匹配固定位数日期时间文本 `YYYY-MM-DD[THH:MM[:SS]]`（标准 2.2）。</summary>

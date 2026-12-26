@@ -29,6 +29,7 @@ internal sealed partial class PrtaInterpreter
     private readonly HashSet<string> _touched = new(StringComparer.Ordinal);
     private readonly PrtaObjectRegistry _objects = new();
     private readonly PrtaRunOptions _options;
+    private readonly PrtaMetaValues _meta;
     // 墙钟只量**执行**，且从第 2 步起算：第 1 步顺带承担「首次进入解释器」的固定成本——
     // Prt.Prta.Engine 是新程序集，首次执行要把它从磁盘拉进来、走完 JIT、还要过杀软实时扫描，
     // 实测在发布目录里能占到 1 s 以上。那笔开销与脚本本身无关，算进 18.1 的 1000 ms 墙钟
@@ -48,6 +49,7 @@ internal sealed partial class PrtaInterpreter
         IReadOnlyDictionary<string, PrtaValue>? seedVariables = null)
     {
         _options = options;
+        _meta = options.Metadata ?? PrtaMetaValues.Empty;
         _blocks = new Dictionary<string, BlockAnalysis>(StringComparer.Ordinal);
         foreach (var analysis in analyses)
         {

@@ -43,6 +43,9 @@ public sealed class PrtaRunOptions
     /// <summary>活动类实例数，默认 1000，硬上限 100 000（18.1）。</summary>
     public int MaxInstances { get; init; } = 1000;
 
+    /// <summary>编译期注入的元信息快照（标准 14.9，<c>LOADMETA</c> 的取值来源）。</summary>
+    public PrtaMetaValues Metadata { get; init; } = PrtaMetaValues.Empty;
+
     /// <summary>按 18.1 的硬上限夹紧一份配置（防止文档通过块属性放大限额）。</summary>
     public PrtaRunOptions Clamp()
     {
@@ -60,6 +63,7 @@ public sealed class PrtaRunOptions
             MaxPools = Math.Clamp(MaxPools, 0, 256),
             MaxPoolCapacity = Math.Clamp(MaxPoolCapacity, 0, 65_536),
             MaxInstances = Math.Clamp(MaxInstances, 0, 100_000),
+            Metadata = Metadata ?? PrtaMetaValues.Empty,
         };
     }
 }

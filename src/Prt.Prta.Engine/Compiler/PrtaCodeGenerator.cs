@@ -30,6 +30,7 @@ internal static class PrtaCodeGenerator
         sb.Append("  var budget = env.budget;").Append(nl);
         sb.Append("  var out    = env.out;").Append(nl);
         sb.Append("  var vars   = env.vars;").Append(nl);
+        sb.Append("  var meta   = env.meta;").Append(nl);
         sb.Append("  var ports  = env.ports;").Append(nl);
         sb.Append("  var stack  = env.stack;").Append(nl);
 
@@ -285,6 +286,7 @@ internal static class PrtaCodeGenerator
             "EMIT" => $"out.var(\"{operands[0].Detail}\", {Map(1)});",
             "LOADVAR" => $"{Map(0)} = vars.get(\"{operands[1].Detail}\");",
             "LOADPORT" => $"{Map(0)} = ports.get(\"{operands[1].Detail}\");",
+            "LOADMETA" => $"{Map(0)} = meta.get({Map(1)});",
             _ => null,
         };
     }
