@@ -33,12 +33,27 @@ public partial class DocumentView : UserControl
             return false;
         }
 
-        Editor.Select(start, end - start);
-        Editor.SelectedText = NormalizeNewlines(replacement);
+        ReplaceSourceRange(start, end - start, replacement, statusMessage);
+        return true;
+    }
+
+    /// <summary>
+    /// 用文档级替换改写一段源码，并在替换后把选区收到插入内容末尾的合法偏移。
+    /// <para>
+    /// 不再走「先 Select 再 SelectedText」：替换后文本长度变化时，AvalonEdit 可能拿旧文档
+    /// 长度校验选区/光标，偶发 <c>ArgumentOutOfRangeException: 0 &lt;= offset &lt;= 旧长度</c>。
+    /// 与块选区批量写入（<c>ApplyBatchText</c>）同一口径：文档级 <c>Document.Replace</c>
+    /// 只记一次撤销，随后显式把选区钳回新文档范围。
+    /// </para>
+    /// </summary>
+    private void ReplaceSourceRange(int start, int length, string replacement, string statusMessage)
+    {
+        var normalized = NormalizeNewlines(replacement);
+        Editor.Document.Replace(start, length, normalized);
+        Editor.Select(Math.Min(start + normalized.Length, Editor.Document.TextLength), 0);
         _debounce.Stop();
         Reparse();
         StatusMessage?.Invoke(this, statusMessage);
-        return true;
     }
 
     /// <summary>
@@ -72,12 +87,7 @@ public partial class DocumentView : UserControl
         }
 
         var inserted = BlockEdit.BuildInsertion(text, newline, prefix, paragraphBreak: AllowsBlankLine(block));
-
-        Editor.Select(end, 0);
-        Editor.SelectedText = NormalizeNewlines(inserted);
-        _debounce.Stop();
-        Reparse();
-        StatusMessage?.Invoke(this, statusMessage);
+        ReplaceSourceRange(end, 0, inserted, statusMessage);
         return true;
     }
 
@@ -121,11 +131,7 @@ public partial class DocumentView : UserControl
             return false;
         }
 
-        Editor.Select(start, end - start);
-        Editor.SelectedText = string.Empty;
-        _debounce.Stop();
-        Reparse();
-        StatusMessage?.Invoke(this, statusMessage ?? Localizer.T("status.block.deleted"));
+        ReplaceSourceRange(start, end - start, string.Empty, statusMessage ?? Localizer.T("status.block.deleted"));
         return true;
     }
 
