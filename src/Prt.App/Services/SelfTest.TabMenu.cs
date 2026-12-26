@@ -21,6 +21,14 @@ internal static partial class SelfTest
             throw new InvalidOperationException($"应打开 3 个标签，实际 {window.Tabs.Items.Count}");
         }
 
+        // 保存对话框默认文件名：未命名按标签序号命名，已落盘沿用原文件名。
+        var untitledName = MainWindow.DefaultSaveFileName(new Prt.App.Models.DocumentTab { UntitledIndex = 3 });
+        var namedFile = MainWindow.DefaultSaveFileName(new Prt.App.Models.DocumentTab { FilePath = @"C:\docs\报告.prt" });
+        if (untitledName != "未命名-3.prt" || namedFile != "报告.prt")
+        {
+            throw new InvalidOperationException($"保存默认文件名异常：{untitledName} / {namedFile}");
+        }
+
         var menu = MainWindow.TabContextMenuForTest(second)
             ?? throw new InvalidOperationException("标签页缺少右键菜单");
         if (menu.Items.Count != 5 || menu.Items[3] is not Separator)

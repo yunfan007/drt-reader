@@ -3,7 +3,6 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using Prt.App.Services;
-using Microsoft.Win32;
 using StructLayoutKind = System.Runtime.InteropServices.LayoutKind;
 
 namespace Prt.App.Views;
@@ -360,15 +359,8 @@ public partial class MainWindow : Window
             var path = entry.Model.FilePath;
             if (string.IsNullOrEmpty(path))
             {
-                var dialog = new SaveFileDialog
-                {
-                    Filter = FileService.Filter,
-                    DefaultExt = FileService.DefaultExtension,
-                    Title = "保存 PRT 文档",
-                    FileName = entry.Model.Title + FileService.DefaultExtension,
-                };
-
-                if (dialog.ShowDialog(this) != true || !await SaveEntryAsync(entry, dialog.FileName))
+                path = PromptSavePath(entry);
+                if (path is null || !await SaveEntryAsync(entry, path))
                 {
                     return false;
                 }

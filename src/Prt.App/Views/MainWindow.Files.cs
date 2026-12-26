@@ -304,24 +304,14 @@ public partial class MainWindow : Window
         var path = entry.Model.FilePath;
         if (forceDialog || string.IsNullOrEmpty(path))
         {
-            var dialog = new SaveFileDialog
-            {
-                Filter = FileService.Filter,
-                DefaultExt = FileService.DefaultExtension,
-                Title = "保存 PRT 文档",
-                FileName = path is null ? "未命名.prt" : Path.GetFileName(path),
-                InitialDirectory = FileService.DirectoryOf(path),
-            };
-
-            if (dialog.ShowDialog(this) != true)
+            path = PromptSavePath(entry);
+            if (path is null)
             {
                 return false;
             }
-
-            path = dialog.FileName;
         }
 
-        return await SaveEntryAsync(entry, path!);
+        return await SaveEntryAsync(entry, path);
     }
 
     // 不再标 async：安全裁决已在 SRT 的调用栈内完成，本方法自身没有可等待点。
@@ -370,32 +360,6 @@ public partial class MainWindow : Window
                 MessageBoxImage.Warning);
             return false;
         }
-    }
-
-    /// <summary>关闭未保存标签前选择「是=保存」时走的分支：未命名先询问保存路径，再同步保存。</summary>
-    private bool TrySaveEntryInteractive(TabEntry entry)
-    {
-        var path = entry.Model.FilePath;
-        if (string.IsNullOrEmpty(path))
-        {
-            var dialog = new SaveFileDialog
-            {
-                Filter = FileService.Filter,
-                DefaultExt = FileService.DefaultExtension,
-                Title = "保存 PRT 文档",
-                FileName = entry.Model.Title + FileService.DefaultExtension,
-                InitialDirectory = FileService.DirectoryOf(path),
-            };
-
-            if (dialog.ShowDialog(this) != true)
-            {
-                return false;
-            }
-
-            path = dialog.FileName;
-        }
-
-        return SaveEntrySync(entry, path!);
     }
 
     // 不再标 async：读取的申报已收口到 SRT（FileService → SafeRuntime.File.ReadBytes）。
