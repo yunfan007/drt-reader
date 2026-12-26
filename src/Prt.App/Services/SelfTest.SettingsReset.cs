@@ -19,6 +19,7 @@ internal static partial class SelfTest
             WindowWidth = 1500,
             WindowHeight = 920,
             WindowMaximized = true,
+            LastDirectory = @"C:\docs",
             ShowSplash = false,
             SplashImage = "splash.png",
             ShowOutline = false,
@@ -44,6 +45,7 @@ internal static partial class SelfTest
             || settings.WindowWidth != 0d
             || settings.WindowHeight != 0d
             || settings.WindowMaximized
+            || settings.LastDirectory is not null
             || !settings.ShowSplash
             || settings.SplashImage is not null
             || !settings.ShowOutline
@@ -65,12 +67,14 @@ internal static partial class SelfTest
             throw new InvalidOperationException("恢复默认设置误清了最近打开或教程进度");
         }
 
-        var clamped = new AppSettings { WindowWidth = 200, WindowHeight = double.NaN };
+        var clamped = new AppSettings { WindowWidth = 200, WindowHeight = double.NaN, LastDirectory = "  " };
         clamped.Normalize();
-        if (clamped.WindowWidth != AppSettings.MinWindowWidth || clamped.WindowHeight != 0d)
+        if (clamped.WindowWidth != AppSettings.MinWindowWidth
+            || clamped.WindowHeight != 0d
+            || clamped.LastDirectory is not null)
         {
             throw new InvalidOperationException(
-                $"窗口尺寸收敛异常：宽 {clamped.WindowWidth}，高 {clamped.WindowHeight}");
+                $"窗口尺寸或目录记忆收敛异常：宽 {clamped.WindowWidth}，高 {clamped.WindowHeight}");
         }
 
         return "偏好项全部回到默认值；最近打开列表、教程成绩与练习进度保持不动；窗口尺寸越界与非法值收敛正常";

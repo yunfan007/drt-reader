@@ -113,7 +113,7 @@ public partial class MainWindow : Window
         {
             // quiet：恢复的是"上次退出时开着的文档"，早被删掉属正常情况，
             // 不该为它在启动时弹一串错误框。文件在不在由读取本身回答（不再先探一次）。
-            if (await OpenPathAsync(path, quiet: true))
+            if (await OpenPathAsync(path, quiet: true, rememberRecent: false, rememberDirectory: false))
             {
                 restored++;
             }

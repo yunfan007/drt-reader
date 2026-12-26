@@ -23,6 +23,7 @@ public partial class MainWindow : Window
             Filter = FileService.Filter,
             Multiselect = true,
             Title = "打开 PRT 文档",
+            InitialDirectory = LastUsedDirectory(),
         };
 
         if (dialog.ShowDialog(this) != true)
@@ -44,6 +45,7 @@ public partial class MainWindow : Window
             Filter = "HTML 文档 (*.html;*.htm)|*.html;*.htm|所有文件 (*.*)|*.*",
             Multiselect = true,
             Title = "从 HTML 新建文档",
+            InitialDirectory = LastUsedDirectory(),
         };
 
         if (dialog.ShowDialog(this) != true)
@@ -81,6 +83,7 @@ public partial class MainWindow : Window
             var fullPath = Path.GetFullPath(path);
             var prtText = await ConvertHtmlOffThreadAsync(fullPath);
             AddImportedHtmlTab(prtText);
+            RememberDirectory(fullPath);
             SetStatus("已从 HTML 新建：" + fullPath);
             return true;
         }
@@ -150,7 +153,11 @@ public partial class MainWindow : Window
     /// 在单次许可下会变成"探测用掉许可、读取再弹一次窗"；现在由读取本身回答"在不在"。
     /// </para>
     /// </summary>
-    private async Task<bool> OpenPathAsync(string path, bool quiet = false, bool rememberRecent = true)
+    private async Task<bool> OpenPathAsync(
+        string path,
+        bool quiet = false,
+        bool rememberRecent = true,
+        bool rememberDirectory = true)
     {
         try
         {
@@ -162,7 +169,7 @@ public partial class MainWindow : Window
             {
                 Tabs.SelectedItem = existing.Item;
                 SetStatus("该文档已打开：" + fullPath);
-                RememberRecentIfEnabled(fullPath, rememberRecent);
+                RememberOpenedPath(fullPath, rememberRecent, rememberDirectory);
                 return true;
             }
 
@@ -224,7 +231,7 @@ public partial class MainWindow : Window
             SetStatus(content.Attachments.Count == 0
                 ? "已打开：" + fullPath
                 : $"已打开：{fullPath}（含 {content.Attachments.Count} 个内嵌附件）");
-            RememberRecentIfEnabled(fullPath, rememberRecent);
+            RememberOpenedPath(fullPath, rememberRecent, rememberDirectory);
             return true;
         }
         catch (UnauthorizedAccessException ex)
@@ -334,6 +341,7 @@ public partial class MainWindow : Window
             entry.Model.IsDirty = false;
             entry.View.MarkClean();
             entry.HeaderText.Text = entry.Model.DisplayTitle;
+            RememberDirectory(path);
             SetStatus("已保存：" + path);
             RememberRecentFile(path);
             UpdateWindowTitle();
@@ -467,7 +475,7 @@ public partial class MainWindow : Window
             DefaultExt = extension,
             Title = title,
             FileName = Path.GetFileNameWithoutExtension(entry.Model.Title) + extension,
-            InitialDirectory = FileService.DirectoryOf(entry.Model.FilePath),
+            InitialDirectory = FileService.DirectoryOf(entry.Model.FilePath) ?? LastUsedDirectory(),
         };
 
         if (dialog.ShowDialog(this) != true)
@@ -489,6 +497,7 @@ public partial class MainWindow : Window
         var written = SafeRuntime.File.WriteText(dialog.FileName, content, "导出文档内容");
         if (written.Executed)
         {
+            RememberDirectory(dialog.FileName);
             SetStatus("已导出：" + dialog.FileName);
         }
         else if (!Services.SafetyBridge.Quiet)

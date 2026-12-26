@@ -13,6 +13,66 @@ public partial class MainWindow
         ? model.Title + FileService.DefaultExtension
         : Path.GetFileName(model.FilePath);
 
+    /// <summary>打开成功后按开关更新最近列表与对话框目录记忆。</summary>
+    private void RememberOpenedPath(string fullPath, bool rememberRecent, bool rememberDirectory)
+    {
+        RememberRecentIfEnabled(fullPath, rememberRecent);
+        if (rememberDirectory)
+        {
+            RememberDirectory(fullPath);
+        }
+    }
+
+    /// <summary>对话框起始目录：优先上次用过的且仍存在的目录，其次当前文档所在目录。</summary>
+    private string? LastUsedDirectory()
+    {
+        var saved = SettingsStore.Current.LastDirectory;
+        if (!string.IsNullOrWhiteSpace(saved) && Directory.Exists(saved))
+        {
+            return saved;
+        }
+
+        return FileService.DirectoryOf(ActiveEntry?.Model.FilePath);
+    }
+
+    /// <summary>记住成功打开 / 保存 / 导出文件所在目录（仅变化时落盘；自检不写用户设置）。</summary>
+    private static void RememberDirectory(string? filePath)
+    {
+        if (App.IsSelfTest)
+        {
+            return;
+        }
+
+        string? directory;
+        try
+        {
+            directory = FileService.DirectoryOf(filePath);
+        }
+        catch (Exception)
+        {
+            return;
+        }
+
+        if (string.IsNullOrEmpty(directory)
+            || !Directory.Exists(directory)
+            || string.Equals(SettingsStore.Current.LastDirectory, directory, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        try
+        {
+            var settings = SettingsStore.Current.Clone();
+            settings.LastDirectory = directory;
+            SettingsStore.Update(settings);
+            _ = SettingsStore.TrySave(out _);
+        }
+        catch (Exception)
+        {
+            // 目录记忆只是便利功能，写入失败不应打断打开 / 保存。
+        }
+    }
+
     /// <summary>弹出保存对话框并返回所选路径；取消返回 null。保存 / 另存为 / 全部保存 / 关闭前保存共用。</summary>
     private string? PromptSavePath(TabEntry entry)
     {
@@ -23,7 +83,7 @@ public partial class MainWindow
             DefaultExt = FileService.DefaultExtension,
             Title = "保存 PRT 文档",
             FileName = DefaultSaveFileName(entry.Model),
-            InitialDirectory = FileService.DirectoryOf(path),
+            InitialDirectory = FileService.DirectoryOf(path) ?? LastUsedDirectory(),
         };
 
         return dialog.ShowDialog(this) == true ? dialog.FileName : null;

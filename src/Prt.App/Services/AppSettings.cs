@@ -44,6 +44,9 @@ public sealed class AppSettings
     /// <summary>上次退出时窗口是否最大化。</summary>
     public bool WindowMaximized { get; set; }
 
+    /// <summary>上次在打开 / 保存 / 导出对话框中使用过的目录；null 表示尚未记录。</summary>
+    public string? LastDirectory { get; set; }
+
     public const double MinWindowWidth = 960d;
     public const double MinWindowHeight = 560d;
     public const double MaxWindowExtent = 10000d;
@@ -130,6 +133,7 @@ public sealed class AppSettings
         WindowWidth = WindowWidth,
         WindowHeight = WindowHeight,
         WindowMaximized = WindowMaximized,
+        LastDirectory = LastDirectory,
         ShowSplash = ShowSplash,
         SplashImage = SplashImage,
         ShowOutline = ShowOutline,
@@ -159,6 +163,7 @@ public sealed class AppSettings
         WindowWidth = 0d;
         WindowHeight = 0d;
         WindowMaximized = false;
+        LastDirectory = null;
         ShowSplash = true;
         SplashImage = null;
         ShowOutline = true;
@@ -192,6 +197,7 @@ public sealed class AppSettings
         Zoom = Math.Clamp(double.IsFinite(Zoom) ? Zoom : 1d, 0.5d, 2d);
         WindowWidth = NormalizeWindowExtent(WindowWidth, MinWindowWidth);
         WindowHeight = NormalizeWindowExtent(WindowHeight, MinWindowHeight);
+        LastDirectory = string.IsNullOrWhiteSpace(LastDirectory) ? null : LastDirectory.Trim();
 
         // 布尔型开关不存在越界，Normalize 仅保留以保持结构与未来扩展。
         if (string.IsNullOrWhiteSpace(SplashImage))

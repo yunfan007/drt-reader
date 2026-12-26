@@ -70,6 +70,15 @@ internal static partial class SelfTest
         {
             throw new InvalidOperationException("Clone 的 RecentFiles 与原件共享了列表");
         }
+
+        var directory = new AppSettings { LastDirectory = "  C:\\docs  " };
+        directory.Normalize();
+        var directoryClone = directory.Clone();
+        directoryClone.LastDirectory = "D:\\other";
+        if (directory.LastDirectory != @"C:\docs")
+        {
+            throw new InvalidOperationException($"目录记忆归一化或 Clone 异常：{directory.LastDirectory}");
+        }
     }
 
     private static void VerifyRecentMenu()
