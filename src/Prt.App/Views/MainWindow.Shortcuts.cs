@@ -304,7 +304,8 @@ public partial class MainWindow : Window
     private void OnWindowClosing(object sender, CancelEventArgs e) =>
         RunGuarded(nameof(OnWindowClosing), async () =>
         {
-            // 无论最终是否取消关闭，都先记下当前会话（下次启动恢复）。
+            // 无论最终是否取消关闭，都先记下窗口尺寸与当前会话（下次启动恢复）。
+            RememberWindowPlacement();
             SaveSession();
 
             if (_closeConfirmed)

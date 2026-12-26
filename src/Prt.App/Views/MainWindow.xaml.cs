@@ -61,6 +61,9 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
+        // 先恢复上次退出时的窗口尺寸 / 最大化状态，再套用其余界面设置。
+        ApplySavedWindowPlacement();
+
         StatusConformanceText.Text = Localizer.T("status.conformance", PrtCapabilities.SpecificationVersion);
 
         // 先按已存设置同步菜单勾选与各视图默认值，再建文档标签——

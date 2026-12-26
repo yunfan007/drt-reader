@@ -35,6 +35,19 @@ public sealed class AppSettings
     /// <summary>界面语言：<c>system</c> / <c>zh</c> / <c>en</c>。</summary>
     public string Language { get; set; } = Localizer.SystemDefault;
 
+    /// <summary>上次退出时的窗口宽度（0 表示沿用默认尺寸）。</summary>
+    public double WindowWidth { get; set; }
+
+    /// <summary>上次退出时的窗口高度（0 表示沿用默认尺寸）。</summary>
+    public double WindowHeight { get; set; }
+
+    /// <summary>上次退出时窗口是否最大化。</summary>
+    public bool WindowMaximized { get; set; }
+
+    public const double MinWindowWidth = 960d;
+    public const double MinWindowHeight = 560d;
+    public const double MaxWindowExtent = 10000d;
+
     /// <summary>启动时是否显示启动界面。</summary>
     public bool ShowSplash { get; set; } = true;
 
@@ -114,6 +127,9 @@ public sealed class AppSettings
         StrictMode = StrictMode,
         DefaultViewMode = DefaultViewMode,
         Language = Language,
+        WindowWidth = WindowWidth,
+        WindowHeight = WindowHeight,
+        WindowMaximized = WindowMaximized,
         ShowSplash = ShowSplash,
         SplashImage = SplashImage,
         ShowOutline = ShowOutline,
@@ -140,6 +156,9 @@ public sealed class AppSettings
         StrictMode = false;
         DefaultViewMode = ViewModeSplit;
         Language = Localizer.SystemDefault;
+        WindowWidth = 0d;
+        WindowHeight = 0d;
+        WindowMaximized = false;
         ShowSplash = true;
         SplashImage = null;
         ShowOutline = true;
@@ -171,6 +190,8 @@ public sealed class AppSettings
             : "All";
 
         Zoom = Math.Clamp(double.IsFinite(Zoom) ? Zoom : 1d, 0.5d, 2d);
+        WindowWidth = NormalizeWindowExtent(WindowWidth, MinWindowWidth);
+        WindowHeight = NormalizeWindowExtent(WindowHeight, MinWindowHeight);
 
         // 布尔型开关不存在越界，Normalize 仅保留以保持结构与未来扩展。
         if (string.IsNullOrWhiteSpace(SplashImage))
@@ -196,4 +217,9 @@ public sealed class AppSettings
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .Take(MaxRecentFiles)];
     }
+
+    private static double NormalizeWindowExtent(double value, double minimum)
+        => double.IsFinite(value) && value > 0d
+            ? Math.Clamp(Math.Round(value), minimum, MaxWindowExtent)
+            : 0d;
 }
