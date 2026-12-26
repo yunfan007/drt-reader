@@ -33,6 +33,9 @@ internal static partial class Strings
         map["menu.file"] = "文件(_F)";
         map["menu.file.new"] = "新建(_N)";
         map["menu.file.open"] = "打开(_O)…";
+        map["menu.file.recent"] = "最近打开(_R)";
+        map["menu.file.recent.empty"] = "（暂无最近打开）";
+        map["menu.file.recent.clear"] = "清除最近记录";
         map["menu.file.save"] = "保存(_S)";
         map["menu.file.saveas"] = "另存为(_A)…";
         map["menu.file.reload"] = "重新载入";
@@ -171,6 +174,7 @@ internal static partial class Strings
         map["status.previewtheme"] = "预览主题：{0}";
         map["status.previewtheme.follow"] = "预览主题：跟随文档声明";
         map["status.settings.applied"] = "设置已应用";
+        map["status.recent.cleared"] = "已清除最近打开记录";
         map["status.settings.preview"] = "设置预览中（点「确定」保存）";
         map["status.settings.reverted"] = "已放弃本次设置改动";
         map["status.language.restart"] = "语言已切换，重启程序后完全生效";

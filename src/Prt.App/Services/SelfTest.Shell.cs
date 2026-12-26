@@ -47,6 +47,7 @@ internal static partial class SelfTest
 
         // 放在壳窗口（ShellCase12 创建后未关闭）之后：关闭本用例窗口时不会因「最后一个窗口关闭」触发应用退出。
         runner.Check("HTML 导入：新标签标脏且输出可严格解析", () => HtmlImportCase4());
+        runner.Check("最近打开：上限去重与菜单重建", () => RecentFileCase());
 
         // 13. 示例文件可关闭：从随程序分发的 samples 目录打开后，
         //     主窗口必须能找到该标签并把它从 TabControl 中移除（覆盖「示例文件打开后没法关闭」的回归）。

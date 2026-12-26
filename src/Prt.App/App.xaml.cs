@@ -14,6 +14,9 @@ public partial class App : Application
     /// <summary>当前界面配色（供各视图查询当前明暗状态）。</summary>
     public static AppPalette Palette { get; private set; } = AppPalette.Light();
 
+    /// <summary>是否处于 <c>--selftest</c> 模式（自检不得改写用户的最近打开等设置）。</summary>
+    public static bool IsSelfTest { get; private set; }
+
     /// <summary>
     /// 异常诊断日志的文件名。落点＝**程序所在文件夹**（本程序不写用户其它目录，
     /// 见《设计取舍》第 13 条）；程序目录不可写时静默降级为内存计数，不改投别处。
@@ -27,6 +30,7 @@ public partial class App : Application
 
         // 自检模式：验证解析 / 渲染 / 导出链路后退出，不显示任何窗口。
         var selfTest = e.Args.Length > 0 && string.Equals(e.Args[0], "--selftest", StringComparison.OrdinalIgnoreCase);
+        IsSelfTest = selfTest;
 
         // 便携化：把历史版本写在 %APPDATA% 下的本程序配置搬进程序目录（只做一次，
         // 见《设计取舍》第 13 条）。自检**不**执行——自检必须无副作用地跑，

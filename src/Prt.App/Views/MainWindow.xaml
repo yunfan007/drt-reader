@@ -95,6 +95,7 @@
                 <MenuItem Header="{loc:Loc menu.file}">
                     <MenuItem Header="{loc:Loc menu.file.new}" InputGestureText="Ctrl+N" Click="OnNewClick" />
                     <MenuItem Header="{loc:Loc menu.file.open}" InputGestureText="Ctrl+O" Click="OnOpenClick" />
+                    <MenuItem x:Name="RecentFilesMenu" Header="{loc:Loc menu.file.recent}" />
                     <MenuItem Header="{loc:Loc menu.file.import.html}" ToolTip="{loc:Loc menu.file.import.html.tip}" Click="OnImportHtmlClick" />
                     <Separator />
                     <MenuItem Header="{loc:Loc menu.file.save}" InputGestureText="Ctrl+S" Click="OnSaveClick" />

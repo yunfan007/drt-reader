@@ -33,6 +33,9 @@ internal static partial class Strings
         map["menu.file"] = "File";
         map["menu.file.new"] = "New";
         map["menu.file.open"] = "Open…";
+        map["menu.file.recent"] = "Recent Files";
+        map["menu.file.recent.empty"] = "(No recent files)";
+        map["menu.file.recent.clear"] = "Clear Recent List";
         map["menu.file.save"] = "Save";
         map["menu.file.saveas"] = "Save as…";
         map["menu.file.reload"] = "Reload";
@@ -171,6 +174,7 @@ internal static partial class Strings
         map["status.previewtheme"] = "Preview theme: {0}";
         map["status.previewtheme.follow"] = "Preview theme: follow the document";
         map["status.settings.applied"] = "Settings applied";
+        map["status.recent.cleared"] = "Recent file list cleared";
         map["status.settings.preview"] = "Previewing settings (press OK to keep them)";
         map["status.settings.reverted"] = "Settings changes discarded";
         map["status.language.restart"] = "Language changed; restart the app to apply it everywhere";

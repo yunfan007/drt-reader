@@ -56,6 +56,29 @@ public sealed class AppSettings
     /// <summary>已完成练习的课序号（0 起）。</summary>
     public List<int> TutorialPracticeDone { get; set; } = [];
 
+    /// <summary>最近打开文档的路径列表（最新在前，最多 <see cref="MaxRecentFiles"/> 条）。</summary>
+    public List<string> RecentFiles { get; set; } = [];
+
+    /// <summary>最近打开列表上限。</summary>
+    public const int MaxRecentFiles = 8;
+
+    /// <summary>把一条路径移到最近列表首位；空值忽略，重复路径去重，超出上限截断。</summary>
+    public void RememberRecentFile(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return;
+        }
+
+        var value = path.Trim();
+        RecentFiles.RemoveAll(p => string.Equals(p, value, StringComparison.OrdinalIgnoreCase));
+        RecentFiles.Insert(0, value);
+        if (RecentFiles.Count > MaxRecentFiles)
+        {
+            RecentFiles.RemoveRange(MaxRecentFiles, RecentFiles.Count - MaxRecentFiles);
+        }
+    }
+
     /// <summary>是否启用中文文本格式检查（中英文间空格、中英文标点混用等）。
     /// 默认关闭，仅在开启后才会在诊断面板中展示中文格式问题。</summary>
     public bool EnableChineseFormatCheck { get; set; }
@@ -98,6 +121,7 @@ public sealed class AppSettings
         ProblemFilter = ProblemFilter,
         TutorialBestScore = TutorialBestScore,
         TutorialPracticeDone = [.. TutorialPracticeDone],
+        RecentFiles = [.. RecentFiles],
         EnableLargeFileSupport = EnableLargeFileSupport,
         EnableChineseFormatCheck = EnableChineseFormatCheck,
         AutoCorrectChineseFormat = AutoCorrectChineseFormat,
@@ -140,5 +164,13 @@ public sealed class AppSettings
         TutorialPracticeDone = TutorialPracticeDone is null
             ? []
             : [.. TutorialPracticeDone.Where(i => i >= 0).Distinct().Order()];
+
+        RecentFiles = RecentFiles is null
+            ? []
+            : [.. RecentFiles
+                .Where(p => !string.IsNullOrWhiteSpace(p))
+                .Select(p => p.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Take(MaxRecentFiles)];
     }
 }

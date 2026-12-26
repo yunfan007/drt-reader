@@ -150,7 +150,7 @@ public partial class MainWindow : Window
     /// 在单次许可下会变成"探测用掉许可、读取再弹一次窗"；现在由读取本身回答"在不在"。
     /// </para>
     /// </summary>
-    private async Task<bool> OpenPathAsync(string path, bool quiet = false)
+    private async Task<bool> OpenPathAsync(string path, bool quiet = false, bool rememberRecent = true)
     {
         try
         {
@@ -162,6 +162,7 @@ public partial class MainWindow : Window
             {
                 Tabs.SelectedItem = existing.Item;
                 SetStatus("该文档已打开：" + fullPath);
+                RememberRecentIfEnabled(fullPath, rememberRecent);
                 return true;
             }
 
@@ -223,6 +224,7 @@ public partial class MainWindow : Window
             SetStatus(content.Attachments.Count == 0
                 ? "已打开：" + fullPath
                 : $"已打开：{fullPath}（含 {content.Attachments.Count} 个内嵌附件）");
+            RememberRecentIfEnabled(fullPath, rememberRecent);
             return true;
         }
         catch (UnauthorizedAccessException ex)
@@ -260,7 +262,7 @@ public partial class MainWindow : Window
     {
         foreach (var path in paths)
         {
-            await OpenPathAsync(path, quiet: true);
+            await OpenPathAsync(path, quiet: true, rememberRecent: false);
         }
     }
 
@@ -339,6 +341,7 @@ public partial class MainWindow : Window
             entry.View.MarkClean();
             entry.HeaderText.Text = entry.Model.DisplayTitle;
             SetStatus("已保存：" + path);
+            RememberRecentFile(path);
             UpdateWindowTitle();
             return Task.FromResult(true);
         }

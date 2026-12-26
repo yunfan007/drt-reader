@@ -56,6 +56,7 @@ public partial class MainWindow : Window
 
         UpdateStatusBar();
         UpdateOutline();
+        RefreshRecentFilesMenu(settings.RecentFiles);
 
         if (announce)
         {
