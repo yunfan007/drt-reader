@@ -39,6 +39,22 @@ internal static class FileService
     public static string ReadAllText(string path) => ReadDocument(path).Text;
 
     /// <summary>
+    /// 读取待导入的 HTML 源文件（不对正文做 E_DOCHEAD / 附件区校验）。
+    /// 经 SRT <c>SafeRuntime.File.ReadText</c> 以 PRIV-01 申报；未获许可时不读取并抛出。
+    /// </summary>
+    public static string ReadImportText(string path)
+    {
+        var result = SafeRuntime.File.ReadText(path, "读取 HTML 文档");
+        if (!result.Executed)
+        {
+            throw new UnauthorizedAccessException(
+                "安全模块未许可本次读取（" + result.Code + "）：" + result.Detail);
+        }
+
+        return (result.Value ?? string.Empty).TrimStart('\uFEFF');
+    }
+
+    /// <summary>
     /// 读取文档正文与附件区（8.6）。附件区不参与正文解析，字节原样保留，保存时接回文末。
     /// </summary>
     public static DocumentFileContent ReadDocument(string path)

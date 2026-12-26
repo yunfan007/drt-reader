@@ -11,11 +11,13 @@ namespace Prt.Core.Import;
 /// 无法识别的标签按容器处理（保留其内的文字），<c>script</c> / <c>style</c> / 注释一律丢弃。
 /// </para>
 /// <para>
-/// 本类只做文本转换，不接触任何 UI；输出始终是「未做任何求值」的 PRT 源文本。
+/// 输出是完整可保存、可解析的 PRT 源文本：首行固定为 <c>&lt;DocType=DRT&gt;</c>，未做任何求值。
 /// </para>
 /// </summary>
-public static class HtmlImporter
+public static partial class HtmlImporter
 {
+    private const string DocumentHeader = "<DocType=DRT>";
+
     private static readonly Regex DropBlocks = new(
         "<(script|style|noscript|head|iframe|svg|canvas|form|button|input)\\b[^>]*>.*?</\\1\\s*>",
         RegexOptions.Singleline | RegexOptions.IgnoreCase | RegexOptions.Compiled);
@@ -34,6 +36,8 @@ public static class HtmlImporter
         "<[^>]+>|[^<]+",
         RegexOptions.Singleline | RegexOptions.Compiled);
 
+    private static readonly Regex Whitespace = new("\\s+", RegexOptions.Compiled);
+
     private static readonly Dictionary<string, string> Entities = new(StringComparer.OrdinalIgnoreCase)
     {
         ["&amp;"] = "&",
@@ -43,20 +47,41 @@ public static class HtmlImporter
         ["&apos;"] = "'",
         ["&#39;"] = "'",
         ["&nbsp;"] = " ",
+        ["&ensp;"] = " ",
+        ["&emsp;"] = " ",
+        ["&thinsp;"] = " ",
         ["&mdash;"] = "—",
         ["&ndash;"] = "–",
         ["&hellip;"] = "…",
+        ["&middot;"] = "·",
+        ["&bull;"] = "•",
         ["&times;"] = "×",
+        ["&divide;"] = "÷",
+        ["&plusmn;"] = "±",
+        ["&deg;"] = "°",
+        ["&minus;"] = "−",
         ["&laquo;"] = "«",
         ["&raquo;"] = "»",
+        ["&ldquo;"] = "“",
+        ["&rdquo;"] = "”",
+        ["&lsquo;"] = "‘",
+        ["&rsquo;"] = "’",
+        ["&copy;"] = "©",
+        ["&reg;"] = "®",
+        ["&trade;"] = "™",
+        ["&sect;"] = "§",
+        ["&para;"] = "¶",
+        ["&euro;"] = "€",
+        ["&pound;"] = "£",
+        ["&yen;"] = "¥",
     };
 
-    /// <summary>把 HTML 文本转换为 PRT 文本。</summary>
+    /// <summary>把 HTML 文本转换为完整 PRT 文本（首行带文档声明）。</summary>
     public static string Convert(string html)
     {
         if (string.IsNullOrWhiteSpace(html))
         {
-            return string.Empty;
+            return DocumentHeader + "\n";
         }
 
         var title = TitleTag.Match(html) is { Success: true } titleMatch
@@ -75,8 +100,7 @@ public static class HtmlImporter
         body = DropSelfClosing.Replace(body, " ");
 
         var writer = new PrtWriter();
-        var tokens = Token.Matches(body);
-        foreach (Match token in tokens)
+        foreach (Match token in Token.Matches(body))
         {
             var text = token.Value;
             if (text.StartsWith('<'))
@@ -90,11 +114,11 @@ public static class HtmlImporter
         }
 
         var content = writer.Finish();
-
         var output = new StringBuilder();
-        if (title.Length > 0)
+        output.Append(DocumentHeader).Append("\n\n");
+        if (title.Length > 0 && !StartsWithHeading(content, title))
         {
-            output.Append("# ").Append(title).Append('\n').Append('\n');
+            output.Append("# ").Append(title).Append("\n\n");
         }
 
         output.Append(content);
@@ -102,6 +126,18 @@ public static class HtmlImporter
     }
 
     private static string StripTags(string text) => Regex.Replace(text, "<[^>]+>", string.Empty);
+
+    private static bool StartsWithHeading(string content, string title)
+    {
+        if (!content.StartsWith("# ", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var end = content.IndexOf('\n', StringComparison.Ordinal);
+        var first = end < 0 ? content : content[..end];
+        return string.Equals(first[2..].Trim(), title, StringComparison.Ordinal);
+    }
 
     private static string Decode(string text)
     {
@@ -116,393 +152,22 @@ public static class HtmlImporter
             result = result.Replace(pair.Key, pair.Value, StringComparison.OrdinalIgnoreCase);
         }
 
-        // 数字实体：&#123; / &#x1F4A1;
+        // 数字实体：&#123; / &#x1F4A1;。越界或代理区码点保留原文，不让坏 HTML 抛异常。
         result = Regex.Replace(result, "&#(\\d+);", m =>
-            int.TryParse(m.Groups[1].Value, out var code) ? char.ConvertFromUtf32(code) : m.Value);
+        {
+            var code = int.TryParse(m.Groups[1].Value, out var value) ? value : -1;
+            return IsScalar(code) ? char.ConvertFromUtf32(code) : m.Value;
+        });
         result = Regex.Replace(result, "&#x([0-9a-fA-F]+);", m =>
-            int.TryParse(m.Groups[1].Value, System.Globalization.NumberStyles.HexNumber, null, out var code)
-                ? char.ConvertFromUtf32(code)
-                : m.Value);
+        {
+            var code = int.TryParse(m.Groups[1].Value, System.Globalization.NumberStyles.HexNumber, null, out var value)
+                ? value
+                : -1;
+            return IsScalar(code) ? char.ConvertFromUtf32(code) : m.Value;
+        });
         return result;
     }
 
-    /// <summary>行 / 块写入器：把 HTML 标签流累积成 PRT 文本。</summary>
-    private sealed class PrtWriter
-    {
-        private readonly StringBuilder _output = new();
-        private readonly StringBuilder _line = new();
-        private readonly Stack<string> _blocks = new();     // p / h1 / blockquote / pre / li …
-        private readonly Stack<(string Kind, int Index)> _lists = new();
-        private readonly List<List<string>> _tableRows = new();
-        private List<string>? _tableCells;
-        private string? _tableKind;                          // th / td（首行判定表头）
-        private bool _inPre;
-        private int _blankPending;
-
-        /// <summary>
-        /// 行内格式标签：`strong/b`→`**`、`em/i`→`*`、`del/s/strike`→`~~`、`mark`→`==`、
-        /// `code/tt/kbd/samp`→反引号、`sup`→`^`、`sub`→`~`。命中即处理返回 true。
-        /// </summary>
-        private bool HandleInlineFormatTag(string tag)
-        {
-            switch (tag)
-            {
-                case "strong" or "b":
-                    AppendInline("**");
-                    return true;
-                case "em" or "i":
-                    AppendInline("*");
-                    return true;
-                case "del" or "s" or "strike":
-                    AppendInline("~~");
-                    return true;
-                case "mark":
-                    AppendInline("==");
-                    return true;
-                case "code" or "tt" or "kbd" or "samp":
-                    AppendInline("`");
-                    return true;
-                case "sup":
-                    AppendInline("^");
-                    return true;
-                case "sub":
-                    AppendInline("~");
-                    return true;
-                default:
-                    return false;
-            }
-        }
-
-        /// <summary>
-        /// 块级标签：表格行 / 单元格、标题、段落、引用、代码块、列表与条目。
-        /// 命中即处理返回 true。
-        /// </summary>
-        private bool HandleBlockTag(string tag, bool isClosing)
-        {
-            switch (tag)
-            {
-                case "tr":
-                    if (isClosing && _tableCells is { Count: > 0 })
-                    {
-                        _tableRows.Add(_tableCells);
-                        _tableCells = null;
-                    }
-
-                    return true;
-
-                case "th" or "td":
-                    if (isClosing)
-                    {
-                        _tableCells ??= [];
-                        _tableCells.Add(FlushLine());
-                        if (tag == "th")
-                        {
-                            _tableKind ??= "th";
-                        }
-                    }
-
-                    return true;
-
-                case "h1" or "h2" or "h3" or "h4" or "h5" or "h6":
-                    if (isClosing)
-                    {
-                        var level = tag[1] - '0';
-                        Commit(new string('#', level) + " " + FlushLine());
-                    }
-
-                    return true;
-
-                case "p":
-                    if (isClosing)
-                    {
-                        Commit(FlushLine());
-                    }
-
-                    return true;
-
-                case "blockquote":
-                    if (isClosing)
-                    {
-                        Commit(FlushLine(), prefix: (line) => "> " + line);
-                    }
-
-                    return true;
-
-                case "pre":
-                    _inPre = !isClosing;
-                    if (isClosing)
-                    {
-                        Commit("```\n" + _line.ToString().TrimEnd('\n', '\r') + "\n```");
-                        _line.Clear();
-                    }
-
-                    return true;
-
-                case "ul" or "ol":
-                    if (isClosing)
-                    {
-                        if (_lists.Count > 0)
-                        {
-                            _lists.Pop();
-                        }
-                    }
-                    else
-                    {
-                        _lists.Push((tag, 0));
-                    }
-
-                    return true;
-
-                case "li":
-                    if (isClosing)
-                    {
-                        CloseListItem();
-                    }
-
-                    return true;
-
-                default:
-                    return false;
-            }
-        }
-
-        /// <summary>闭合 `&lt;li&gt;`：按当前列表层级与序号写出一条列表项。</summary>
-        private void CloseListItem()
-        {
-            var text = FlushLine();
-            if (text.Length == 0)
-            {
-                return;
-            }
-
-            var depth = Math.Max(0, _lists.Count - 1);
-            var marker = "- ";
-            if (_lists.Count > 0)
-            {
-                var (kind, index) = _lists.Pop();
-                index++;
-                marker = kind == "ol" ? index + ". " : "- ";
-                _lists.Push((kind, index));
-            }
-
-            Commit(new string(' ', depth * 2) + marker + text);
-        }
-
-        public void HandleTag(string rawTag)
-        {
-            var isClosing = rawTag.StartsWith("</", StringComparison.Ordinal);
-            var tag = TagName(rawTag);
-
-            if (HandleInlineFormatTag(tag))
-            {
-                return;
-            }
-
-            if (HandleBlockTag(tag, isClosing))
-            {
-                return;
-            }
-
-            switch (tag)
-            {
-                case "html" or "body" or "div" or "section" or "article" or "main" or "span" or "font"
-                    or "thead" or "tbody" or "tfoot" or "colgroup" or "col" or "center" or "small" or "u":
-                    // 纯容器：不产生结构变化（表格的行边界由 tr 提交）。
-                    break;
-
-                case "table":
-                    if (isClosing)
-                    {
-                        FlushTable();
-                    }
-                    else
-                    {
-                        _tableRows.Clear();
-                        _tableCells = null;
-                        _tableKind = null;
-                    }
-                    break;
-
-                case "hr":
-                    Commit("---");
-                    break;
-
-                case "br":
-                    if (!isClosing)
-                    {
-                        _line.Append('\n');
-                    }
-                    break;
-
-                case "a":
-                    if (isClosing)
-                    {
-                        if (_linkHref.Length > 0)
-                        {
-                            _line.Append("](").Append(_linkHref).Append(')');
-                            _linkHref = string.Empty;
-                        }
-                    }
-                    else
-                    {
-                        _linkHref = Attr(rawTag, "href");
-                        if (_linkHref.Length > 0)
-                        {
-                            _line.Append('[');
-                        }
-                    }
-                    break;
-
-                case "img":
-                    if (!isClosing)
-                    {
-                        var src = Attr(rawTag, "src");
-                        var alt = Attr(rawTag, "alt");
-                        if (src.Length > 0)
-                        {
-                            _line.Append("![").Append(alt).Append("](").Append(src).Append(')');
-                        }
-                    }
-                    break;
-            }
-        }
-
-        private string _linkHref = string.Empty;
-
-        private void AppendInline(string marker)
-        {
-            if (_inPre)
-            {
-                return; // 代码块内不解析行内标记
-            }
-
-            _line.Append(marker);
-        }
-
-        public void HandleText(string text)
-        {
-            var decoded = Decode(text);
-            if (_inPre)
-            {
-                _line.Append(decoded);
-                return;
-            }
-
-            var normalized = Regex.Replace(decoded, "\\s+", " ");
-            if (normalized.Length == 0)
-            {
-                return;
-            }
-
-            if (_line.Length == 0 && normalized == " " && _blankPending >= 0)
-            {
-                _blankPending = 1;
-                return;
-            }
-
-            _line.Append(normalized);
-        }
-
-        private string FlushLine()
-        {
-            var text = _line.ToString().Trim();
-            _line.Clear();
-            return text;
-        }
-
-        private void Commit(string block, Func<string, string>? prefix = null)
-        {
-            if (string.IsNullOrWhiteSpace(block))
-            {
-                return;
-            }
-
-            if (_blankPending > 0 && _output.Length > 0)
-            {
-                _output.Append('\n');
-            }
-
-            _blankPending = 0;
-
-            if (prefix is not null)
-            {
-                var lines = block.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
-                foreach (var line in lines)
-                {
-                    _output.Append(prefix(line)).Append('\n');
-                }
-            }
-            else
-            {
-                _output.Append(block).Append('\n').Append('\n');
-            }
-        }
-
-        private void FlushTable()
-        {
-            if (_tableRows.Count == 0)
-            {
-                return;
-            }
-
-            var columns = _tableRows.Max(r => r.Count);
-            var builder = new StringBuilder();
-            for (var i = 0; i < _tableRows.Count; i++)
-            {
-                var cells = _tableRows[i].Select(EscapeCell).ToList();
-                while (cells.Count < columns)
-                {
-                    cells.Add(string.Empty);
-                }
-
-                builder.Append("| ").Append(string.Join(" | ", cells)).Append(" |\n");
-                if (i == 0)
-                {
-                    builder.Append('|').Append(string.Concat(Enumerable.Repeat(" :-- |", columns))).Append('\n');
-                }
-            }
-
-            Commit(builder.ToString().TrimEnd('\n'));
-            _tableRows.Clear();
-        }
-
-        private static string EscapeCell(string text) => text.Replace("|", "\\|", StringComparison.Ordinal).Replace("\n", " ", StringComparison.Ordinal).Trim();
-
-        public string Finish()
-        {
-            var rest = FlushLine();
-            if (rest.Length > 0)
-            {
-                Commit(rest);
-            }
-
-            FlushTable();
-            return Regex.Replace(_output.ToString(), "\n{3,}", "\n\n").Trim();
-        }
-
-        private static string TagName(string rawTag)
-        {
-            var name = rawTag.TrimStart('<', '/').TrimEnd('>');
-            var space = name.IndexOfAny([' ', '\t', '\n', '\r', '/']);
-            if (space >= 0)
-            {
-                name = name[..space];
-            }
-
-            return name.ToLowerInvariant();
-        }
-
-        private static string Attr(string rawTag, string name)
-        {
-            var match = Regex.Match(rawTag, name + "\\s*=\\s*(\"([^\"]*)\"|'([^']*)'|([^\\s>]+))", RegexOptions.IgnoreCase);
-            if (!match.Success)
-            {
-                return string.Empty;
-            }
-
-            return Decode(match.Groups[2].Success ? match.Groups[2].Value
-                : match.Groups[3].Success ? match.Groups[3].Value
-                : match.Groups[4].Value);
-        }
-    }
+    private static bool IsScalar(int code) => code is >= 0 and <= 0x10FFFF && (code < 0xD800 || code > 0xDFFF);
 }
+

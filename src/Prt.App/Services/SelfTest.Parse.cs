@@ -111,6 +111,9 @@ internal static partial class SelfTest
 
         // 13. COMP 未实现时 `[[output:ID]]` 按 11.2 降级为 `output:ID` 原文，不丢内容。
         runner.Check("[[output:ID]] 降级为 output:ID 原文（11.2）", () => ParseAndExportCase13());
+
+        // 14. HTML → DRT 导入（「文件 → 从 HTML 新建文档…」）：转换质量、文档头、菜单路径与标脏。
+        RunHtmlImportCases(runner);
     }
 
     /// <summary>用例 3：主题解析（跟随文档声明）</summary>

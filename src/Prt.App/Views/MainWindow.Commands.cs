@@ -20,6 +20,9 @@ public partial class MainWindow : Window
     private void OnOpenClick(object sender, RoutedEventArgs e) =>
         RunGuarded(nameof(OpenFilesAsync), () => OpenFilesAsync());
 
+    private void OnImportHtmlClick(object sender, RoutedEventArgs e) =>
+        RunGuarded(nameof(ImportHtmlAsync), () => ImportHtmlAsync());
+
     /// <summary>
     /// 总设置页：改动**即时生效**（预览），点「确定」写入 settings.json 持久化；
     /// 取消或直接关闭窗口则回滚到打开设置页之前的状态。

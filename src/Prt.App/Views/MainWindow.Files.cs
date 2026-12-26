@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using Perisc.Safety;
 using Prt.App.Models;
 using Prt.App.Services;
+using Prt.Core.Import;
 using Microsoft.Win32;
 using StructLayoutKind = System.Runtime.InteropServices.LayoutKind;
 
@@ -33,6 +34,90 @@ public partial class MainWindow : Window
         {
             await OpenPathAsync(fileName);
         }
+    }
+
+    /// <summary>「文件 → 从 HTML 新建文档…」：批量选择 HTML，逐个转成 PRT 并在新标签打开。</summary>
+    private async Task ImportHtmlAsync()
+    {
+        var dialog = new OpenFileDialog
+        {
+            Filter = "HTML 文档 (*.html;*.htm)|*.html;*.htm|所有文件 (*.*)|*.*",
+            Multiselect = true,
+            Title = "从 HTML 新建文档",
+        };
+
+        if (dialog.ShowDialog(this) != true)
+        {
+            return;
+        }
+
+        foreach (var fileName in dialog.FileNames)
+        {
+            if (!EnsureTabSlot())
+            {
+                break;
+            }
+
+            await ImportHtmlFileAsync(fileName);
+        }
+    }
+
+    /// <summary>
+    /// 在<strong>后台线程</strong>读取 HTML 源文件并转换（I/O 与正则转换均为 CPU / I/O 密集）。
+    /// 返回后由 UI 线程 await 续体建标签并标脏。
+    /// </summary>
+    private static Task<string> ConvertHtmlOffThreadAsync(string path)
+    {
+        return Task.Run(() =>
+        {
+            return HtmlImporter.Convert(FileService.ReadImportText(path));
+        });
+    }
+
+    private async Task<bool> ImportHtmlFileAsync(string path)
+    {
+        try
+        {
+            var fullPath = Path.GetFullPath(path);
+            var prtText = await ConvertHtmlOffThreadAsync(fullPath);
+            AddImportedHtmlTab(prtText);
+            SetStatus("已从 HTML 新建：" + fullPath);
+            return true;
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            MessageBox.Show(
+                this,
+                "「从 HTML 导入」被安全模块拒绝。\n\n" + ex.Message,
+                "DRT 阅读器 · 安全模块",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            return false;
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                this,
+                "HTML 导入失败：\n" + ex.Message,
+                "DRT 阅读器",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            return false;
+        }
+    }
+
+    /// <summary>把转换好的 PRT 文本作为未落盘的新标签打开，并标脏提醒用户另存为。</summary>
+    private TabEntry AddImportedHtmlTab(string prtText)
+    {
+        _untitledCounter++;
+        var model = new DocumentTab
+        {
+            Text = prtText,
+            UntitledIndex = _untitledCounter,
+        };
+        var entry = AddTab(model);
+        entry.View.MarkDirty();
+        return entry;
     }
 
     /// <summary>

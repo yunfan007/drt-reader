@@ -75,4 +75,4 @@ DSL 与安全块作为可选层单独一栏，均不声明等级。
 
 **证据**：`docs/标准对照表.md`（E.1 30 CORE + 17 EXT + 13 COMP、E.2 18 行、偏差 G-1…G-8）；
 `src/Prt.Core/PrtCapabilities.cs`（`Level=Core`、`SpecificationVersion="6.2"`）；
-`docs/符合性声明.md` 第一节与第四节；自检 275 项（含计算层与交互组件用例）。
+`docs/符合性声明.md` 第一节与第四节；自检 279 项（含计算层与交互组件用例）。

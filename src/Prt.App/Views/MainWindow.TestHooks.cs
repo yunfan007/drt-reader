@@ -1,6 +1,7 @@
 using System.Windows;
 using Prt.App.Models;
 using Prt.App.Services;
+using Prt.Core.Import;
 using StructLayoutKind = System.Runtime.InteropServices.LayoutKind;
 
 namespace Prt.App.Views;
@@ -41,4 +42,7 @@ public partial class MainWindow : Window
     internal void RefreshProblemsForTest() => UpdateProblems();
 
     internal TabEntry? ActiveEntryForTest => ActiveEntry;
+
+    /// <summary>经与菜单相同的转换/建标签路径导入一段 HTML（自检用，不弹文件对话框）。</summary>
+    internal TabEntry ImportHtmlForTest(string html) => AddImportedHtmlTab(HtmlImporter.Convert(html));
 }

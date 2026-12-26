@@ -54,6 +54,9 @@ public partial class App : Application
             var commandLine = Services.SelfTest.ParseArgs(e.Args);
             // 自检无头接入：自检过程扮演用户角色自动允许申报（默认拒绝只作用于真实运行）。
             Services.SafetyBridge.InitializeHeadless();
+            // 自检期间禁用「最后一个窗口关闭即退出」：用例可能创建并关闭隐藏窗口，
+            // 否则会提前结束消息循环，后续用例不再执行且进程仍以 0 退出（报告被截断）。
+            ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown;
             // 自检要覆盖异步链路（申报、会话恢复、界面回调），所以它本身也是异步的。
             // OnStartup 无法 await：这里起一个不等待的任务，跑完再按退出码关停——
             // OnStartup 返回后消息循环照常运行，异步用例因此能真正跑起来。
