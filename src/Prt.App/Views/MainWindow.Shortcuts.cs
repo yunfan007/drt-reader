@@ -171,6 +171,11 @@ public partial class MainWindow : Window
                     CloseActiveTab();
                     break;
 
+                case Key.T when shift:
+                    e.Handled = true;
+                    await ReopenClosedTabAsync();
+                    break;
+
                 case Key.F when shift:
                     e.Handled = true;
                     ActiveView?.ShowSourceFind();

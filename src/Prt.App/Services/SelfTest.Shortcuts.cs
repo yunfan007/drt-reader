@@ -42,7 +42,7 @@ internal static partial class SelfTest
         string[] required =
         {
             "Ctrl+A", "Ctrl+L", "Alt+↑", "F3 / Shift+F3", "Ctrl+Z", "Ctrl+Y",
-            "Ctrl+C", "Ctrl+Tab", "Ctrl+PageDown", "Tab", "Delete", "Esc", "Ctrl+Enter", "F1",
+            "Ctrl+C", "Ctrl+Tab", "Ctrl+Shift+T", "Ctrl+PageDown", "Tab", "Delete", "Esc", "Ctrl+Enter", "F1",
             "可视化模式＝全选块", "源码栏＝选中整行", "可视化模式＝整块上移",
         };
 

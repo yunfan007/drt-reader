@@ -105,6 +105,7 @@
                     <Separator />
                     <MenuItem Header="{loc:Loc menu.file.closetab}" InputGestureText="Ctrl+W" Click="OnCloseTabClick" />
                     <MenuItem Header="{loc:Loc menu.file.closeall}" Click="OnCloseAllClick" />
+                    <MenuItem Header="{loc:Loc menu.file.reopenclosed}" InputGestureText="Ctrl+Shift+T" Click="OnReopenClosedClick" />
                     <Separator />
                     <MenuItem Header="{loc:Loc menu.file.export.html}" Click="OnExportHtmlClick" />
                     <MenuItem Header="{loc:Loc menu.file.export.markdown}" Click="OnExportMarkdownClick" />

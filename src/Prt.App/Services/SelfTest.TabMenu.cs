@@ -106,8 +106,58 @@ internal static partial class SelfTest
                 $"关闭全部标签后应保留一个空白新标签，实际标签数 {window.Tabs.Items.Count}");
         }
 
+        await ReopenClosedCaseAsync();
+
         _ = third;
-        return "标签右键菜单 4 个操作齐全；关闭其他保留并选中目标标签，关闭全部后落回空白标签；循环切换正反向均回绕；无脏文档时全部保存给提示；未保存关闭取消保留、不保存关闭";
+        return "标签右键菜单 4 个操作齐全；关闭其他保留并选中目标标签，关闭全部后落回空白标签；重新打开恢复未命名正文与脏标记、替换空白占位并逆序出栈；循环切换正反向均回绕；无脏文档时全部保存给提示；未保存关闭取消保留、不保存关闭";
+    }
+
+    /// <summary>独立窗口验证重新打开关闭的标签：空栈提示、未命名正文/脏标记恢复、空白占位替换与逆序恢复。</summary>
+    private static async Task ReopenClosedCaseAsync()
+    {
+        var window = new MainWindow();
+        await window.CompleteStartupForTestAsync();
+
+        await window.ReopenClosedTabForTestAsync();
+        if (!string.Equals(window.StatusMessageForTest, Localizer.T("status.reopen.none"), StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException($"空关闭栈重新打开提示异常：{window.StatusMessageForTest}");
+        }
+
+        var extra = window.OpenTextTabForTest("# 关闭后重开\n\n正文");
+        extra.View.MarkDirty();
+        window.ConfirmCloseOverrideForTest = _ => MessageBoxResult.No;
+        window.CloseTabForTest(extra.Model);
+        if (window.Tabs.Items.Count != 1)
+        {
+            throw new InvalidOperationException($"关闭额外标签后应只剩 1 个标签，实际 {window.Tabs.Items.Count}");
+        }
+
+        await window.ReopenClosedTabForTestAsync();
+        var restored = window.ActiveEntryForTest
+            ?? throw new InvalidOperationException("重新打开后没有活动标签");
+        if (restored.Model.Text != "# 关闭后重开\n\n正文" || !restored.Model.IsDirty || window.Tabs.Items.Count > 2)
+        {
+            throw new InvalidOperationException(
+                $"重新打开未命名标签异常：标签数 {window.Tabs.Items.Count}，脏={restored.Model.IsDirty}");
+        }
+
+        restored.View.MarkClean();
+        window.ConfirmCloseOverrideForTest = null;
+        window.CloseAllTabsForTest();
+        if (window.Tabs.Items.Count != 1)
+        {
+            throw new InvalidOperationException($"关闭全部后应落回 1 个空白标签，实际 {window.Tabs.Items.Count}");
+        }
+
+        await window.ReopenClosedTabForTestAsync();
+        if (window.Tabs.Items.Count != 1
+            || window.ActiveEntryForTest?.Model.Text != "# 关闭后重开\n\n正文"
+            || window.ActiveEntryForTest?.Model.IsDirty == true)
+        {
+            throw new InvalidOperationException(
+                $"关闭全部后重新打开应替换空白占位并保持干净状态：标签数 {window.Tabs.Items.Count}");
+        }
     }
 
     private static void AssertMenuItem(ContextMenu menu, int index, string key)

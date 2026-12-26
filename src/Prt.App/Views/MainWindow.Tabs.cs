@@ -184,6 +184,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        PushClosedTab(entry.Model);
         Tabs.Items.Remove(entry.Item);
         _entries.Remove(entry);
 

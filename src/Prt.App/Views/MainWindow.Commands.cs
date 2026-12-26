@@ -216,6 +216,7 @@ public partial class MainWindow : Window
             {
                 break;
             }
+            PushClosedTab(entry.Model);
             Tabs.Items.Remove(entry.Item);
             _entries.Remove(entry);
         }
@@ -420,6 +421,7 @@ public partial class MainWindow : Window
             "  Ctrl+S        保存\n" +
             "  Ctrl+Shift+S  另存为\n" +
             "  Ctrl+W        关闭当前标签\n" +
+            "  Ctrl+Shift+T  重新打开刚关闭的标签（最多记住 12 个）\n" +
             "  Ctrl+Tab      下一个标签（Ctrl+Shift+Tab 上一个；Ctrl+PageDown / Ctrl+PageUp 同）\n" +
             "  Ctrl+P        打印\n" +
             "\n查找与替换\n" +

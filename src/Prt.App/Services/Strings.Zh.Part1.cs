@@ -53,6 +53,10 @@ internal static partial class Strings
         map["menu.file.reload"] = "重新载入";
         map["menu.file.closetab"] = "关闭当前标签";
         map["menu.file.closeall"] = "关闭全部标签";
+        map["menu.file.reopenclosed"] = "重新打开关闭的标签(_T)";
+        map["status.reopen.none"] = "没有可重新打开的标签页";
+        map["status.reopen.failed"] = "无法重新打开：{0}";
+        map["status.reopen.done"] = "已重新打开：{0}";
         map["menu.file.export.html"] = "导出为 HTML…";
         map["menu.file.export.markdown"] = "导出为 Markdown…";
         map["menu.file.export.text"] = "导出为纯文本…";

@@ -53,6 +53,10 @@ internal static partial class Strings
         map["menu.file.reload"] = "Reload";
         map["menu.file.closetab"] = "Close tab";
         map["menu.file.closeall"] = "Close all tabs";
+        map["menu.file.reopenclosed"] = "Reopen Closed Tab";
+        map["status.reopen.none"] = "No closed tabs to reopen";
+        map["status.reopen.failed"] = "Could not reopen: {0}";
+        map["status.reopen.done"] = "Reopened: {0}";
         map["menu.file.export.html"] = "Export as HTML…";
         map["menu.file.export.markdown"] = "Export as Markdown…";
         map["menu.file.export.text"] = "Export as plain text…";
