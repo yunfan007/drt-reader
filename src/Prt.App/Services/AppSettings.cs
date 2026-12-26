@@ -128,6 +128,29 @@ public sealed class AppSettings
         EnableSafetyProtection = EnableSafetyProtection,
     };
 
+    /// <summary>
+    /// 恢复界面偏好默认值；保留最近打开列表与教程成绩 / 练习进度，避免「恢复默认」顺手清掉用户积累。
+    /// </summary>
+    public void ResetPreferences()
+    {
+        InterfaceDark = false;
+        PreviewTheme = PreviewThemeFollow;
+        Zoom = 1d;
+        WordWrap = true;
+        StrictMode = false;
+        DefaultViewMode = ViewModeSplit;
+        Language = Localizer.SystemDefault;
+        ShowSplash = true;
+        SplashImage = null;
+        ShowOutline = true;
+        ShowProblems = false;
+        ProblemFilter = "All";
+        EnableLargeFileSupport = false;
+        EnableChineseFormatCheck = false;
+        AutoCorrectChineseFormat = false;
+        EnableSafetyProtection = true;
+    }
+
     /// <summary>把越界的取值拉回合法范围；任何非法字符串都回退默认值。</summary>
     public void Normalize()
     {

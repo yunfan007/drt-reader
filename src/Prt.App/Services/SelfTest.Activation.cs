@@ -59,6 +59,7 @@ internal static partial class SelfTest
         // 47. 落点不可写时必须给出可读原因，而不是静默换地方写。
         runner.Check("程序目录不可写时给出可读原因且不改写别处", () => ActivationAndSettingsCase47());
         runner.Check("配置类读写不经安全模块申报（启动期无人答复时仍可用）", () => ActivationAndSettingsCase48());
+        runner.Check("设置：恢复默认设置（保留最近打开与教程进度）", SettingsResetCase);
     }
 
     /// <summary>用例 11：编辑器外壳与右键菜单可实例化</summary>

@@ -34,6 +34,8 @@ internal static partial class Strings
         map["menu.file.new"] = "New";
         map["menu.file.open"] = "Open…";
         map["menu.file.recent"] = "Recent Files";
+        map["settings.resetall"] = "Restore Defaults";
+        map["settings.resetall.tip"] = "Restore appearance, editing, language and startup defaults (keeps recent files and tutorial progress)";
         map["menu.file.recent.empty"] = "(No recent files)";
         map["menu.file.recent.clear"] = "Clear Recent List";
         map["menu.file.save"] = "Save";

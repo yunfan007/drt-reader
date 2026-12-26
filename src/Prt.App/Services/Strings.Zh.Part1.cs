@@ -34,6 +34,8 @@ internal static partial class Strings
         map["menu.file.new"] = "新建(_N)";
         map["menu.file.open"] = "打开(_O)…";
         map["menu.file.recent"] = "最近打开(_R)";
+        map["settings.resetall"] = "恢复默认设置";
+        map["settings.resetall.tip"] = "恢复界面、编辑、语言与启动偏好默认值（保留最近打开与教程进度）";
         map["menu.file.recent.empty"] = "（暂无最近打开）";
         map["menu.file.recent.clear"] = "清除最近记录";
         map["menu.file.save"] = "保存(_S)";

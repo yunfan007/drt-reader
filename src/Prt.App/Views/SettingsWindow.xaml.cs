@@ -214,6 +214,21 @@ public partial class SettingsWindow : Window
         SplashBuiltinPreview.Visibility = Visibility.Visible;
     }
 
+    private void OnResetDefaultsClick(object sender, RoutedEventArgs e)
+    {
+        if (_loading)
+        {
+            return;
+        }
+
+        // 默认值里没有自定义启动图：把本次待应用的图也一并撤掉，避免确定后又写回旧选择。
+        PendingSplashSource = null;
+        ResetSplashRequested = true;
+        Draft.ResetPreferences();
+        LoadFrom(Draft);
+        SettingsChanged?.Invoke(this, Draft);
+    }
+
     private void OnConfirmClick(object sender, RoutedEventArgs e)
     {
         Collect();
