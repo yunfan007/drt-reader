@@ -425,7 +425,7 @@ public partial class MainWindow : Window
             "\n查找与替换\n" +
             "  Ctrl+F        查找（命中全部高亮 + 「第 N / M 处」计数）\n" +
             "  Ctrl+H        替换\n" +
-            "  F3            查找下一个（两种模式都可用，到底回绕）\n" +
+            "  F3 / Shift+F3 查找下一个 / 上一个（到底回绕）\n" +
             "\n编辑（同一按键，两处语义）\n" +
             "  Ctrl+Z / Ctrl+Y   撤销 / 重做（焦点在文本框里时归该控件自己的撤销栈）\n" +
             "  Ctrl+A        源码栏＝全选文本；可视化模式＝全选块\n" +

@@ -25,11 +25,12 @@ public partial class MainWindow : Window
                 return;
             }
 
-            // F3：继续查找下一处（源码栏与可视化模式同一语义；查找条没开时给出提示）。
-            if (e.Key == Key.F3 && Keyboard.Modifiers == ModifierKeys.None)
+            // F3 / Shift+F3：继续查找下一处 / 上一处（源码栏与可视化模式同一语义；查找条没开时给出提示）。
+            if (e.Key == Key.F3
+                && (Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Alt)) == 0)
             {
                 e.Handled = true;
-                ActiveView?.FindNextFromShortcut();
+                ActiveView?.FindFromShortcut((Keyboard.Modifiers & ModifierKeys.Shift) == 0);
                 return;
             }
 

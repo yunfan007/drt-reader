@@ -25,7 +25,7 @@ internal static partial class SelfTest
 
         await runner.CheckAsync("快捷键对齐：Ctrl+A 全选块、Ctrl+L 选中当前块（可视化语义）", ShortcutSelectionAsync);
         await runner.CheckAsync("快捷键对齐：Alt+↑/↓ 在可视化模式下移动整块", ShortcutBlockMoveAsync);
-        await runner.CheckAsync("快捷键对齐：F3 继续查找（查找条未开时给出提示）", ShortcutFindNextAsync);
+        await runner.CheckAsync("快捷键对齐：F3 / Shift+F3 继续查找下一处 / 上一处（查找条未开时给出提示）", ShortcutFindNextAsync);
         await runner.CheckAsync("焦点边界：IME 组合中与拖放中都不提交，Esc 取消源码不变", EditBoundaryAsync);
         await runner.CheckAsync("撤销语义：六种可视化操作各自 = 一步撤销", OneEditOneUndoAsync);
         runner.Check("文档同步：应用内快捷键表与实现对齐（含可视化两套语义）", ShortcutHelpSynced);
@@ -41,7 +41,7 @@ internal static partial class SelfTest
 
         string[] required =
         {
-            "Ctrl+A", "Ctrl+L", "Alt+↑", "F3", "Ctrl+Z", "Ctrl+Y",
+            "Ctrl+A", "Ctrl+L", "Alt+↑", "F3 / Shift+F3", "Ctrl+Z", "Ctrl+Y",
             "Ctrl+C", "Ctrl+Tab", "Ctrl+PageDown", "Tab", "Delete", "Esc", "Ctrl+Enter", "F1",
             "可视化模式＝全选块", "源码栏＝选中整行", "可视化模式＝整块上移",
         };
@@ -199,7 +199,12 @@ internal static partial class SelfTest
                 throw new InvalidOperationException("F3 没有跳到第 2 处，实得 " + view.FindStateForTest.Current);
             }
 
-            return "F3 在查找条未开时给出提示、打开后跳到下一处命中";
+            if (!view.FindFromShortcut(forward: false) || view.FindStateForTest.Current != 1)
+            {
+                throw new InvalidOperationException("Shift+F3 没有回到第 1 处，实得 " + view.FindStateForTest.Current);
+            }
+
+            return "F3 未开查找条时给出提示、打开后跳到下一处；Shift+F3 回到上一处";
         }
         finally
         {

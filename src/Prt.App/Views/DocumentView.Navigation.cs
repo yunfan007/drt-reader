@@ -100,8 +100,11 @@ public partial class DocumentView : UserControl
         ApplyBlockMove(block, delta);
     }
 
-    /// <summary>`F3`：继续查找下一处（查找条未打开时按可视化的当前落点给出提示）。</summary>
-    internal bool FindNextFromShortcut()
+    /// <summary>`F3`：继续查找下一处（查找条未打开时给出提示）。</summary>
+    internal bool FindNextFromShortcut() => FindFromShortcut(forward: true);
+
+    /// <summary>`F3` / `Shift+F3`：按方向继续查找；查找条未打开时给出提示。</summary>
+    internal bool FindFromShortcut(bool forward)
     {
         if (!IsFindBarVisible)
         {
@@ -109,7 +112,7 @@ public partial class DocumentView : UserControl
             return false;
         }
 
-        return FindNextForTest();
+        return FindTo(forward);
     }
 
     /// <summary>`Ctrl+A`：源码栏可见时全选文本，否则全选块（右键菜单与快捷键共用）。</summary>
