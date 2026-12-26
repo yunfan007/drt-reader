@@ -127,7 +127,7 @@ internal static partial class SelfTest
         // P6：撤销与快捷键统一（逐条对齐、IME / 拖放边界、一次编辑 = 一步）。
         await RunShortcutCasesAsync(runner);
         // 诊断面板：纯投影逻辑 + 面板控件接线（要构造窗口，因此同样在 UI 线程上跑）。
-        RunProblemCases(runner);
+        await RunProblemCasesAsync(runner);
         RunTutorialCases(runner);
         RunLicenseCases(runner);
         RunAuditCases(runner);

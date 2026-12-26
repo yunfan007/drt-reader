@@ -14,7 +14,8 @@ internal static class ProblemList
 {
     /// <summary>把解析结果投影成面板行，按「行 → 列 → 严重度」稳定排序后再过滤。</summary>
     internal static IReadOnlyList<ProblemItem> Build(
-        IEnumerable<Diagnostic>? diagnostics, string? fileLabel, ProblemFilter filter)
+        IEnumerable<Diagnostic>? diagnostics, string? fileLabel, ProblemFilter filter,
+        string? groupLabel = null, object? owner = null)
     {
         if (diagnostics is null)
         {
@@ -27,10 +28,31 @@ internal static class ProblemList
             .ThenBy(diagnostic => diagnostic.Severity)
             .ThenBy(diagnostic => diagnostic.Code, StringComparer.Ordinal)
             .Where(diagnostic => filter == ProblemFilter.All || Matches(diagnostic.Severity, filter))
-            .Select(diagnostic => new ProblemItem(diagnostic, fileLabel ?? "<内存>"))
+            .Select(diagnostic => new ProblemItem(diagnostic, fileLabel ?? "<内存>", groupLabel, owner))
             .ToList();
 
         return ordered;
+    }
+
+    /// <summary>
+    /// 跨标签页汇总诊断：按来源顺序逐文件投影，每个条目携带所属标签页，供面板按文件分组与跨标签跳转（D1-2）。
+    /// </summary>
+    internal static IReadOnlyList<ProblemItem> BuildAcross(
+        IEnumerable<(string FileLabel, string GroupLabel, IEnumerable<Diagnostic>? Diagnostics, object? Owner)> sources,
+        ProblemFilter filter)
+    {
+        var items = new List<ProblemItem>();
+        if (sources is null)
+        {
+            return items;
+        }
+
+        foreach (var source in sources)
+        {
+            items.AddRange(Build(source.Diagnostics, source.FileLabel, filter, source.GroupLabel, source.Owner));
+        }
+
+        return items;
     }
 
     /// <summary>三类计数（不受过滤影响，状态栏与面板标题始终显示全量）。</summary>

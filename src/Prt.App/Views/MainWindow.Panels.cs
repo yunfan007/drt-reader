@@ -2,9 +2,11 @@ using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using Prt.App.Models;
 using Prt.App.Services;
+using Prt.Core.Diagnostics;
 using Prt.Core.Structure;
 using Prt.Core.Syntax;
 using StructLayoutKind = System.Runtime.InteropServices.LayoutKind;
@@ -20,6 +22,9 @@ public partial class MainWindow : Window
 
     /// <summary>当前面板上的行（过滤后的快照；F8 与复制都以它为准）。</summary>
     private IReadOnlyList<ProblemItem> _problemItems = Array.Empty<ProblemItem>();
+
+    /// <summary>宿主正在执行跨标签跳转时，屏蔽 ListBox 因重建 ItemsSource 触发的重入导航。</summary>
+    private bool _suppressProblemNavigation;
 
     // ─────────────────────────────── 面板 ───────────────────────────────
 
@@ -166,18 +171,38 @@ public partial class MainWindow : Window
             return;
         }
 
-        var entry = ActiveEntry;
-        var diagnostics = entry?.View.Diagnostics;
-        var label = entry?.Model.FilePath is { Length: > 0 } path ? Path.GetFileName(path) : "<内存>";
+        var sources = _entries.Select(entry =>
+        {
+            var (fileLabel, groupLabel) = ProblemLabels(entry);
+            return (FileLabel: fileLabel, GroupLabel: groupLabel,
+                Diagnostics: (IEnumerable<Diagnostic>?)entry.View.Diagnostics, Owner: (object?)entry);
+        }).ToList();
 
-        _problemItems = ProblemList.Build(diagnostics, label, _problemFilter);
-        ProblemsList.ItemsSource = _problemItems;
+        var selected = ProblemsList.SelectedItem as ProblemItem;
+        _problemItems = ProblemList.BuildAcross(sources, _problemFilter);
+        var view = new ListCollectionView(_problemItems.ToList());
+        view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(ProblemItem.GroupLabel)));
 
-        var (errors, warnings, infos) = ProblemList.Count(diagnostics);
+        // 重建列表期间必须屏蔽 SelectionChanged：ItemsSource 赋值会按当前项自动选中首条，
+        // 若不屏蔽，后台标签页的一次解析刷新就会把用户强行切到别的标签页。
+        var previousSuppress = _suppressProblemNavigation;
+        _suppressProblemNavigation = true;
+        try
+        {
+            ProblemsList.ItemsSource = view;
+            ProblemsList.SelectedItem = selected is null
+                ? null
+                : _problemItems.FirstOrDefault(item => SameProblem(item, selected));
+        }
+        finally
+        {
+            _suppressProblemNavigation = previousSuppress;
+        }
+
+        var (errors, warnings, infos) = ProblemList.Count(
+            sources.SelectMany(source => source.Diagnostics ?? Enumerable.Empty<Diagnostic>()));
         ProblemCountText.Text = Localizer.T("panel.problems.count", errors, warnings, infos);
-        ProblemCountText.ToolTip = entry?.Model.FilePath is { Length: > 0 } file
-            ? Localizer.T("panel.problems.file", file)
-            : null;
+        ProblemCountText.ToolTip = ProblemCountTooltip(sources);
 
         var total = errors + warnings + infos;
         ProblemsEmptyText.Text = total == 0
@@ -185,6 +210,35 @@ public partial class MainWindow : Window
             : Localizer.T("panel.problems.empty.filtered");
         ProblemsEmptyText.Visibility = _problemItems.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         ProblemsList.Visibility = _problemItems.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    /// <summary>文件名用于标准单行文本；分组标题优先用文档显示名，让多个未命名标签页各成一组。</summary>
+    private static (string FileLabel, string GroupLabel) ProblemLabels(TabEntry entry)
+    {
+        var path = entry.Model.FilePath;
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return ("<内存>", entry.Model.DisplayTitle);
+        }
+
+        var name = Path.GetFileName(path);
+        return (name, name);
+    }
+
+    /// <summary>诊断计数悬停提示：单标签显示文件全路径；多标签列出有诊断的文档名。</summary>
+    private string? ProblemCountTooltip(
+        IReadOnlyList<(string FileLabel, string GroupLabel, IEnumerable<Diagnostic>? Diagnostics, object? Owner)> sources)
+    {
+        if (_entries.Count <= 1)
+        {
+            return ActiveEntry?.Model.FilePath is { Length: > 0 } file
+                ? Localizer.T("panel.problems.file", file)
+                : null;
+        }
+
+        var labels = sources.Where(source => source.Diagnostics is not null && source.Diagnostics.Any())
+            .Select(source => source.GroupLabel).Distinct(StringComparer.Ordinal).ToList();
+        return labels.Count == 0 ? null : string.Join(Environment.NewLine, labels);
     }
 
     /// <summary>从当前选中项跳到下一条（<paramref name="delta"/> 为 +1）或上一条（-1），到头回绕。</summary>
@@ -203,10 +257,77 @@ public partial class MainWindow : Window
             PersistUiSettings();
         }
 
-        var index = ProblemList.NextIndex(_problemItems, ProblemsList.SelectedIndex, delta);
-        ProblemsList.SelectedIndex = index;
-        ProblemsList.ScrollIntoView(ProblemsList.SelectedItem);
+        var current = ProblemsList.SelectedItem as ProblemItem;
+        var currentIndex = current is null ? -1 : IndexOfProblem(current);
+        var index = ProblemList.NextIndex(_problemItems, currentIndex, delta);
+        NavigateToProblem(_problemItems[index]);
         ProblemsList.Focus();
+    }
+
+    /// <summary>在汇总列表里按「同属主 + 同诊断」找当前对象的序号；刷新后对象重建也能对上。</summary>
+    private int IndexOfProblem(ProblemItem item)
+    {
+        for (var i = 0; i < _problemItems.Count; i++)
+        {
+            if (SameProblem(_problemItems[i], item))
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private static bool SameProblem(ProblemItem left, ProblemItem right)
+    {
+        if (ReferenceEquals(left, right))
+        {
+            return true;
+        }
+
+        return ReferenceEquals(left.Owner, right.Owner)
+               && (ReferenceEquals(left.Diagnostic, right.Diagnostic)
+                   || (left.Line == right.Line && left.Column == right.Column
+                       && left.Severity == right.Severity && left.Code == right.Code
+                       && left.Message == right.Message));
+    }
+
+    /// <summary>
+    /// 跳到一条诊断：条目属于其它标签页时先切换标签（触发面板重建），再在新列表里找回同一条并定位源码。
+    /// 全程屏蔽 ListBox 的 SelectionChanged 重入，保证只导航一次。
+    /// </summary>
+    private void NavigateToProblem(ProblemItem item)
+    {
+        if (_suppressProblemNavigation)
+        {
+            return;
+        }
+
+        _suppressProblemNavigation = true;
+        try
+        {
+            if (item.Owner is TabEntry owner && !ReferenceEquals(owner, ActiveEntry)
+                && Tabs.Items.Contains(owner.Item))
+            {
+                Tabs.SelectedItem = owner.Item;
+            }
+
+            var live = _problemItems.FirstOrDefault(candidate => SameProblem(candidate, item)) ?? item;
+            ProblemsList.SelectedItem = live;
+            ProblemsList.ScrollIntoView(live);
+            if (live.Owner is TabEntry target)
+            {
+                target.View.NavigateTo(live.Line, live.Column);
+            }
+            else
+            {
+                ActiveView?.NavigateTo(live.Line, live.Column);
+            }
+        }
+        finally
+        {
+            _suppressProblemNavigation = false;
+        }
     }
 
     private void OnProblemFilterChanged(object sender, SelectionChangedEventArgs e)
@@ -253,9 +374,14 @@ public partial class MainWindow : Window
 
     private void OnProblemSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        if (_suppressProblemNavigation)
+        {
+            return;
+        }
+
         if (ProblemsList.SelectedItem is ProblemItem item)
         {
-            ActiveView?.NavigateTo(item.Line, item.Column);
+            NavigateToProblem(item);
         }
     }
 
@@ -264,7 +390,7 @@ public partial class MainWindow : Window
         if (e.Key is Key.Enter or Key.Space && ProblemsList.SelectedItem is ProblemItem item)
         {
             e.Handled = true;
-            ActiveView?.NavigateTo(item.Line, item.Column);
+            NavigateToProblem(item);
         }
     }
 
@@ -427,7 +553,7 @@ public partial class MainWindow : Window
     {
         if (ProblemsList.SelectedItem is ProblemItem item)
         {
-            ActiveView?.NavigateTo(item.Line, item.Column);
+            NavigateToProblem(item);
         }
     }
 }

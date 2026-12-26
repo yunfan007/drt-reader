@@ -12,15 +12,23 @@ namespace Prt.App.Services;
 /// </summary>
 internal sealed class ProblemItem
 {
-    internal ProblemItem(Diagnostic diagnostic, string? fileLabel)
+    internal ProblemItem(Diagnostic diagnostic, string? fileLabel, string? groupLabel = null, object? owner = null)
     {
         Diagnostic = diagnostic;
         FileLabel = string.IsNullOrWhiteSpace(fileLabel) ? "<内存>" : fileLabel;
+        GroupLabel = string.IsNullOrWhiteSpace(groupLabel) ? FileLabel : groupLabel;
+        Owner = owner;
     }
 
     public Diagnostic Diagnostic { get; }
 
     public string FileLabel { get; }
+
+    /// <summary>面板分组标题：优先用文档显示名（未命名标签页区分彼此），标准单行文本仍用 <see cref="FileLabel"/>。</summary>
+    public string GroupLabel { get; }
+
+    /// <summary>所属标签页（由宿主传入，供跨标签跳转定位）；纯逻辑测试可为 <c>null</c>。</summary>
+    public object? Owner { get; }
 
     public DiagnosticSeverity Severity => Diagnostic.Severity;
 

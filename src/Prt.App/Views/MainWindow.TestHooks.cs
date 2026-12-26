@@ -23,4 +23,22 @@ public partial class MainWindow : Window
         return _entries.FirstOrDefault(entry =>
             string.Equals(entry.Model.FilePath, fullPath, StringComparison.OrdinalIgnoreCase));
     }
+
+    /// <summary>新开一个内存标签页并填入文本，返回其标签记录（自检用于多标签诊断分组）。</summary>
+    internal TabEntry OpenTextTabForTest(string text)
+    {
+        _untitledCounter++;
+        var model = new DocumentTab
+        {
+            Text = text,
+            UntitledIndex = _untitledCounter,
+        };
+        return AddTab(model);
+    }
+
+    internal IReadOnlyList<ProblemItem> ProblemItemsForTest => _problemItems;
+
+    internal void RefreshProblemsForTest() => UpdateProblems();
+
+    internal TabEntry? ActiveEntryForTest => ActiveEntry;
 }

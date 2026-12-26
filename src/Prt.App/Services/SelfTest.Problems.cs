@@ -9,7 +9,7 @@ namespace Prt.App.Services;
 internal static partial class SelfTest
 {
     /// <summary>诊断面板：标准单行文本、排序、过滤、计数、上下条定位、界面接线。</summary>
-    private static void RunProblemCases(CaseRunner runner)
+    private static async Task RunProblemCasesAsync(CaseRunner runner)
     {
         if (!runner.BeginGroup(GroupNames.Problems))
         {
@@ -23,6 +23,8 @@ internal static partial class SelfTest
         runner.Check("诊断上下条回绕", () => ProblemCase4());
         runner.Check("诊断面板界面接线", () => ProblemCase5());
         runner.Check("诊断过滤档位随设置持久化", () => ProblemCase6());
+        runner.Check("多标签诊断按文件汇总投影（D1-2）", () => ProblemCase7());
+        await runner.CheckAsync("诊断面板跨标签分组与跳转（D1-2）", () => ProblemCase8());
     }
 
     /// <summary>用例 1：`文件:行:列: 严重度 代码: 消息`，文件缺省写作 `&lt;内存&gt;`。</summary>
@@ -204,5 +206,105 @@ internal static partial class SelfTest
         }
 
         return "非法值回退 All，Warning 可回放并保持下拉框同步";
+    }
+
+    /// <summary>用例 7：跨标签汇总保持逐文件投影，分组标题与标准单行文本互不污染。</summary>
+    private static string ProblemCase7()
+    {
+        var sources = new (string FileLabel, string GroupLabel, IEnumerable<Diagnostic>? Diagnostics, object? Owner)[]
+        {
+            ("a.drt", "a.drt", new[] { new Diagnostic(DiagnosticSeverity.Error, "E1", "甲", 3, 2) }, "tabA"),
+            ("<内存>", "草稿 1", new[]
+            {
+                new Diagnostic(DiagnosticSeverity.Warning, "W_1", "乙", 1, 1),
+                new Diagnostic(DiagnosticSeverity.Info, "I1", "丙", 2, 1),
+            }, "tabB"),
+        };
+
+        var all = ProblemList.BuildAcross(sources, ProblemFilter.All);
+        if (all.Count != 3 || all.Count(item => ReferenceEquals(item.Owner, "tabA")) != 1
+            || all.Count(item => ReferenceEquals(item.Owner, "tabB")) != 2)
+        {
+            throw new InvalidOperationException($"跨文件汇总应为 1+2=3 条，实测 {all.Count}");
+        }
+
+        var firstA = all.First(item => ReferenceEquals(item.Owner, "tabA"));
+        if (firstA.GroupLabel != "a.drt" || firstA.StandardText != "a.drt:3:2: 错误 E1: 甲")
+        {
+            throw new InvalidOperationException($"文件条目标签不符：组={firstA.GroupLabel}，文本={firstA.StandardText}");
+        }
+
+        var firstB = all.First(item => ReferenceEquals(item.Owner, "tabB"));
+        if (firstB.GroupLabel != "草稿 1" || firstB.FileLabel != "<内存>"
+            || firstB.StandardText != "<内存>:1:1: 警告 W_1: 乙")
+        {
+            throw new InvalidOperationException($"内存条目标签不符：组={firstB.GroupLabel}，文本={firstB.StandardText}");
+        }
+
+        var errors = ProblemList.BuildAcross(sources, ProblemFilter.Error);
+        if (errors.Count != 1 || !ReferenceEquals(errors[0].Owner, "tabA"))
+        {
+            throw new InvalidOperationException($"错误过滤应只留 tabA 的 1 条，实测 {errors.Count}");
+        }
+
+        return "两标签 3 条按来源投影，草稿分组标题独立，错误过滤只留错误项";
+    }
+
+    /// <summary>用例 8：多标签诊断在面板按文件分组；选中其它标签的条目会先切标签再定位。</summary>
+    private static async Task<string> ProblemCase8()
+    {
+        var window = new MainWindow();
+        try
+        {
+            const string badA = "::: run\nLOAD r0, 1\n<-- 未闭合甲\nEMIT @值, r0\n::: end run\n";
+            const string badB = "::: run\nLOAD r0, 2\n<-- 未闭合乙\nEMIT @值, r0\n::: end run\n";
+            var tabA = window.OpenTextTabForTest(badA);
+            var tabB = window.OpenTextTabForTest(badB);
+            await tabA.View.ReparseAsync();
+            await tabB.View.ReparseAsync();
+            window.RefreshProblemsForTest();
+
+            var items = window.ProblemItemsForTest;
+            var groupA = items.FirstOrDefault(item => ReferenceEquals(item.Owner, tabA));
+            var groupB = items.FirstOrDefault(item => ReferenceEquals(item.Owner, tabB));
+            if (groupA is null || groupB is null)
+            {
+                throw new InvalidOperationException("跨标签汇总缺少任一标签的诊断");
+            }
+
+            if (groupA.GroupLabel == groupB.GroupLabel)
+            {
+                throw new InvalidOperationException($"两个未命名标签的分组标题不应相同：{groupA.GroupLabel}");
+            }
+
+            if (window.ProblemsList.ItemsSource is not System.ComponentModel.ICollectionView view
+                || view.Groups is null || view.Groups.Count < 2)
+            {
+                throw new InvalidOperationException("诊断列表未按文档分组成至少 2 组");
+            }
+
+            if (ReferenceEquals(window.ActiveEntryForTest, tabA))
+            {
+                throw new InvalidOperationException("前置条件不成立：后开的 tabB 应为活动标签");
+            }
+
+            window.ProblemsList.SelectedItem = groupA;
+            if (!ReferenceEquals(window.ActiveEntryForTest, tabA))
+            {
+                throw new InvalidOperationException("选中其它标签的诊断后未切到对应标签");
+            }
+
+            if (window.ProblemsList.SelectedItem is not ProblemItem selected
+                || !ReferenceEquals(selected.Owner, tabA) || selected.Line != groupA.Line)
+            {
+                throw new InvalidOperationException("切标签后未在重建列表里恢复选中同一条诊断");
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        return "两未命名标签各成一组，选中 tabA 条目自动切标签并保持选中";
     }
 }

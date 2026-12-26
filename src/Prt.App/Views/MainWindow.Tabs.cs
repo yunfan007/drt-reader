@@ -128,11 +128,12 @@ public partial class MainWindow : Window
     private void OnViewStateChanged(TabEntry entry)
     {
         entry.HeaderText.Text = entry.Model.DisplayTitle;
+        // 诊断面板按全部标签页汇总（D1-2）：非活动标签页的解析结果变化也要刷新面板。
+        UpdateProblems();
 
         if (ReferenceEquals(entry, ActiveEntry))
         {
             UpdateOutline();
-            UpdateProblems();
             UpdateStatusBar();
             UpdateWindowTitle();
         }
