@@ -28,6 +28,9 @@ public partial class MainWindow : Window
     /// <summary>经与右键菜单 / 文件菜单相同的路径关闭全部标签（自检用）。</summary>
     internal void CloseAllTabsForTest() => OnCloseAllClick(this, new RoutedEventArgs());
 
+    /// <summary>经与快捷键相同的路径循环切换标签页（自检用）。</summary>
+    internal void SwitchTabForTest(int delta) => SwitchTab(delta);
+
     /// <summary>按磁盘路径查找标签；返回 <c>null</c> 表示未找到。</summary>
     internal TabEntry? FindTabByPathForTest(string fullPath)
     {

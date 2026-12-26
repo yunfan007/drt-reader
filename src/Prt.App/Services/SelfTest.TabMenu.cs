@@ -32,6 +32,32 @@ internal static partial class SelfTest
         AssertMenuItem(menu, 2, "tab.menu.closeall");
         AssertMenuItem(menu, 4, "tab.menu.copypath");
 
+        // 循环切换：正数向后、负数向前，首尾回绕。
+        window.Tabs.SelectedIndex = 0;
+        window.SwitchTabForTest(1);
+        if (window.Tabs.SelectedIndex != 1)
+        {
+            throw new InvalidOperationException($"下一个标签应为 1，实际 {window.Tabs.SelectedIndex}");
+        }
+
+        window.SwitchTabForTest(-2);
+        if (window.Tabs.SelectedIndex != 2)
+        {
+            throw new InvalidOperationException($"向前跨两个标签应回绕到 2，实际 {window.Tabs.SelectedIndex}");
+        }
+
+        window.SwitchTabForTest(1);
+        if (window.Tabs.SelectedIndex != 0)
+        {
+            throw new InvalidOperationException($"末尾下一个标签应回绕到 0，实际 {window.Tabs.SelectedIndex}");
+        }
+
+        window.SwitchTabForTest(-1);
+        if (window.Tabs.SelectedIndex != 2)
+        {
+            throw new InvalidOperationException($"首个上一个标签应回绕到 2，实际 {window.Tabs.SelectedIndex}");
+        }
+
         window.CloseOtherTabsForTest(second.Model);
         if (window.Tabs.Items.Count != 1 || !ReferenceEquals(window.ActiveEntryForTest, second))
         {
@@ -47,7 +73,7 @@ internal static partial class SelfTest
         }
 
         _ = third;
-        return "标签右键菜单 4 个操作齐全；关闭其他保留并选中目标标签，关闭全部后落回空白标签";
+        return "标签右键菜单 4 个操作齐全；关闭其他保留并选中目标标签，关闭全部后落回空白标签；循环切换正反向均回绕";
     }
 
     private static void AssertMenuItem(ContextMenu menu, int index, string key)

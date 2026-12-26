@@ -420,6 +420,7 @@ public partial class MainWindow : Window
             "  Ctrl+S        保存\n" +
             "  Ctrl+Shift+S  另存为\n" +
             "  Ctrl+W        关闭当前标签\n" +
+            "  Ctrl+Tab      下一个标签（Ctrl+Shift+Tab 上一个；Ctrl+PageDown / Ctrl+PageUp 同）\n" +
             "  Ctrl+P        打印\n" +
             "\n查找与替换\n" +
             "  Ctrl+F        查找（命中全部高亮 + 「第 N / M 处」计数）\n" +

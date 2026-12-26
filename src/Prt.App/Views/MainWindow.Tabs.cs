@@ -156,6 +156,19 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>按偏移循环切换标签页（正数向后、负数向前；不足两个标签时不动）。</summary>
+    private void SwitchTab(int delta)
+    {
+        var count = Tabs.Items.Count;
+        if (count <= 1 || delta == 0)
+        {
+            return;
+        }
+
+        var current = Tabs.SelectedIndex < 0 ? 0 : Tabs.SelectedIndex;
+        Tabs.SelectedIndex = ((current + delta) % count + count) % count;
+    }
+
     private void CloseTab(DocumentTab model)
     {
         var entry = _entries.FirstOrDefault(candidate => candidate.Model == model);

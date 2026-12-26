@@ -42,6 +42,23 @@ public partial class MainWindow : Window
                 return;
             }
 
+            // Ctrl+Tab / Ctrl+Shift+Tab 与 Ctrl+PageDown / Ctrl+PageUp：循环切换标签页。
+            if ((Keyboard.Modifiers & ModifierKeys.Alt) == 0
+                && e.Key == Key.Tab
+                && (Keyboard.Modifiers & ModifierKeys.Control) != 0)
+            {
+                e.Handled = true;
+                SwitchTab((Keyboard.Modifiers & ModifierKeys.Shift) != 0 ? -1 : 1);
+                return;
+            }
+
+            if (Keyboard.Modifiers == ModifierKeys.Control && e.Key is Key.PageDown or Key.PageUp)
+            {
+                e.Handled = true;
+                SwitchTab(e.Key == Key.PageDown ? 1 : -1);
+                return;
+            }
+
             // Alt+↑ / Alt+↓：源码栏移动**行**，可视化模式移动**块**（P6：逐条对齐的落点差异）。
             if ((Keyboard.Modifiers & ModifierKeys.Alt) != 0
                 && (Keyboard.Modifiers & ModifierKeys.Control) == 0
