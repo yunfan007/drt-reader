@@ -89,6 +89,7 @@ public partial class MainWindow : Window
 
         var item = new TabItem { Header = header, Content = view };
         closeButton.Click += (_, _) => CloseTab(model);
+        AttachTabBehaviors(item, model);
 
         var entry = new TabEntry
         {

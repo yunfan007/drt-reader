@@ -1,0 +1,62 @@
+using System.Windows.Controls;
+using Prt.App.Services;
+using Prt.App.Views;
+
+namespace Prt.App.Services;
+
+// 标签页右键菜单自检（MainWindow 的 partial 功能）。
+internal static partial class SelfTest
+{
+    private static async Task<string> TabMenuCaseAsync()
+    {
+        var window = new MainWindow();
+        await window.CompleteStartupForTestAsync();
+        _ = window.ActiveEntryForTest ?? throw new InvalidOperationException("主窗口启动后没有活动标签");
+
+        var second = window.OpenTextTabForTest("# 第二篇\n\n正文");
+        var third = window.OpenTextTabForTest("# 第三篇\n\n正文");
+        if (window.Tabs.Items.Count != 3)
+        {
+            throw new InvalidOperationException($"应打开 3 个标签，实际 {window.Tabs.Items.Count}");
+        }
+
+        var menu = MainWindow.TabContextMenuForTest(second)
+            ?? throw new InvalidOperationException("标签页缺少右键菜单");
+        if (menu.Items.Count != 5 || menu.Items[3] is not Separator)
+        {
+            throw new InvalidOperationException($"标签页右键菜单项数或分隔符异常：{menu.Items.Count} 项");
+        }
+
+        AssertMenuItem(menu, 0, "tab.menu.close");
+        AssertMenuItem(menu, 1, "tab.menu.closeothers");
+        AssertMenuItem(menu, 2, "tab.menu.closeall");
+        AssertMenuItem(menu, 4, "tab.menu.copypath");
+
+        window.CloseOtherTabsForTest(second.Model);
+        if (window.Tabs.Items.Count != 1 || !ReferenceEquals(window.ActiveEntryForTest, second))
+        {
+            throw new InvalidOperationException(
+                $"关闭其他标签后应只剩并选中目标标签，实际标签数 {window.Tabs.Items.Count}");
+        }
+
+        window.CloseAllTabsForTest();
+        if (window.Tabs.Items.Count != 1 || ReferenceEquals(window.ActiveEntryForTest, second))
+        {
+            throw new InvalidOperationException(
+                $"关闭全部标签后应保留一个空白新标签，实际标签数 {window.Tabs.Items.Count}");
+        }
+
+        _ = third;
+        return "标签右键菜单 4 个操作齐全；关闭其他保留并选中目标标签，关闭全部后落回空白标签";
+    }
+
+    private static void AssertMenuItem(ContextMenu menu, int index, string key)
+    {
+        var expected = Localizer.T(key);
+        if (menu.Items[index] is not MenuItem item
+            || !string.Equals(item.Header as string, expected, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException($"标签右键菜单第 {index + 1} 项应为「{expected}」");
+        }
+    }
+}

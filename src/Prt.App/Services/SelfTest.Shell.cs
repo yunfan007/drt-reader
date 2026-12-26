@@ -53,6 +53,7 @@ internal static partial class SelfTest
         //     主窗口必须能找到该标签并把它从 TabControl 中移除（覆盖「示例文件打开后没法关闭」的回归）。
         //     打开文档要过安全申报（异步），所以本用例是异步的——顺带覆盖了整条异步申报链。
         await runner.CheckAsync("示例文件标签可关闭", () => ShellCase13());
+        await runner.CheckAsync("标签页右键菜单：关闭其他、关闭全部与复制路径", () => TabMenuCaseAsync());
 
         // 14. 内置教程可定位：随程序分发的《PRT 教程》与《PRT 作者指南》必须能被找见。
         //     覆盖「标准文档改名 / 移入 Standard\PRT 后路径失效、菜单静默失败」的回归

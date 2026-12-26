@@ -18,6 +18,16 @@ public partial class MainWindow : Window
     /// <summary>通过与标签头 X 按钮完全相同的路径关闭标签。</summary>
     internal void CloseTabForTest(DocumentTab model) => CloseTab(model);
 
+    /// <summary>取标签页右键菜单（自检用）。</summary>
+    internal static System.Windows.Controls.ContextMenu? TabContextMenuForTest(TabEntry entry)
+        => entry.Item.ContextMenu as System.Windows.Controls.ContextMenu;
+
+    /// <summary>经与右键菜单相同的路径关闭其他标签（自检用）。</summary>
+    internal void CloseOtherTabsForTest(DocumentTab keep) => CloseOtherTabs(keep);
+
+    /// <summary>经与右键菜单 / 文件菜单相同的路径关闭全部标签（自检用）。</summary>
+    internal void CloseAllTabsForTest() => OnCloseAllClick(this, new RoutedEventArgs());
+
     /// <summary>按磁盘路径查找标签；返回 <c>null</c> 表示未找到。</summary>
     internal TabEntry? FindTabByPathForTest(string fullPath)
     {

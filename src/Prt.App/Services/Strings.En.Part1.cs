@@ -34,6 +34,12 @@ internal static partial class Strings
         map["menu.file.new"] = "New";
         map["menu.file.open"] = "Open…";
         map["menu.file.recent"] = "Recent Files";
+        map["tab.menu.close"] = "Close Tab";
+        map["tab.menu.closeothers"] = "Close Other Tabs";
+        map["tab.menu.closeall"] = "Close All Tabs";
+        map["tab.menu.copypath"] = "Copy File Path";
+        map["status.tab.copiedpath"] = "File path copied: {0}";
+        map["status.tab.copypath.failed"] = "Could not copy the file path; try again later";
         map["settings.resetall"] = "Restore Defaults";
         map["settings.resetall.tip"] = "Restore appearance, editing, language and startup defaults (keeps recent files and tutorial progress)";
         map["menu.file.recent.empty"] = "(No recent files)";
