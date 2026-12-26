@@ -214,7 +214,7 @@ public partial class MainWindow : Window
         {
             if (!ConfirmDiscard(entry))
             {
-                continue;
+                break;
             }
             Tabs.Items.Remove(entry.Item);
             _entries.Remove(entry);

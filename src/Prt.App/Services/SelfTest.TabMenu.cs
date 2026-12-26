@@ -1,3 +1,4 @@
+using System.Windows;
 using System.Windows.Controls;
 using Prt.App.Services;
 using Prt.App.Views;
@@ -66,6 +67,23 @@ internal static partial class SelfTest
             throw new InvalidOperationException($"无脏文档时全部保存状态文案异常：{window.StatusMessageForTest}");
         }
 
+        // 关闭未保存标签：取消保留标签；不保存则直接关闭（测试覆盖非保存分支，避免落盘弹窗）。
+        third.Model.IsDirty = true;
+        window.ConfirmCloseOverrideForTest = _ => MessageBoxResult.Cancel;
+        window.CloseTabForTest(third.Model);
+        if (window.Tabs.Items.Count != 3)
+        {
+            throw new InvalidOperationException($"取消关闭后标签不应减少，实际 {window.Tabs.Items.Count}");
+        }
+
+        window.ConfirmCloseOverrideForTest = _ => MessageBoxResult.No;
+        window.CloseTabForTest(third.Model);
+        if (window.Tabs.Items.Count != 2 || window.Tabs.Items.Contains(third.Item))
+        {
+            throw new InvalidOperationException($"选择不保存后标签应关闭，实际标签数 {window.Tabs.Items.Count}");
+        }
+
+        window.ConfirmCloseOverrideForTest = null;
         window.CloseOtherTabsForTest(second.Model);
         if (window.Tabs.Items.Count != 1 || !ReferenceEquals(window.ActiveEntryForTest, second))
         {
@@ -81,7 +99,7 @@ internal static partial class SelfTest
         }
 
         _ = third;
-        return "标签右键菜单 4 个操作齐全；关闭其他保留并选中目标标签，关闭全部后落回空白标签；循环切换正反向均回绕；无脏文档时全部保存给提示";
+        return "标签右键菜单 4 个操作齐全；关闭其他保留并选中目标标签，关闭全部后落回空白标签；循环切换正反向均回绕；无脏文档时全部保存给提示；未保存关闭取消保留、不保存关闭";
     }
 
     private static void AssertMenuItem(ContextMenu menu, int index, string key)

@@ -11,6 +11,8 @@ namespace Prt.App.Views;
 // 拆分依据：《工程改进方案》§4.8 / CRS 9.6.4 D-06；拆分**只做位置迁移**，未改行为。
 public partial class MainWindow : Window
 {
+    /// <summary>自检用：替代关闭未保存标签时的模态确认框（返回 Yes / No / Cancel）。</summary>
+    internal Func<TabEntry, MessageBoxResult>? ConfirmCloseOverrideForTest { get; set; }
     // ─────────────────────────────── 标签页 ───────────────────────────────
 
     private void NewDocument(bool withWelcome = true)
@@ -207,13 +209,21 @@ public partial class MainWindow : Window
             return true;
         }
 
-        var result = MessageBox.Show(
-            this,
-            $"「{entry.Model.DisplayTitle}」有未保存的修改，确定放弃这些修改吗？",
-            "DRT 阅读器",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Question);
+        var result = ConfirmCloseOverrideForTest is { } overrideResult
+            ? overrideResult(entry)
+            : MessageBox.Show(
+                this,
+                $"「{entry.Model.DisplayTitle}」有未保存的修改。\n\n" +
+                "选择「是」保存后关闭；「否」不保存直接关闭；「取消」返回继续编辑。",
+                "DRT 阅读器",
+                MessageBoxButton.YesNoCancel,
+                MessageBoxImage.Question);
 
-        return result == MessageBoxResult.Yes;
+        if (result == MessageBoxResult.Yes)
+        {
+            return TrySaveEntryInteractive(entry);
+        }
+
+        return result == MessageBoxResult.No;
     }
 }

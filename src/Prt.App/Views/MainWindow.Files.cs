@@ -326,7 +326,11 @@ public partial class MainWindow : Window
 
     // 不再标 async：安全裁决已在 SRT 的调用栈内完成，本方法自身没有可等待点。
     // 返回 Task 只为与调用点（SaveActiveAsync / SaveAsAsync）的既有契约保持一致。
-    private Task<bool> SaveEntryAsync(TabEntry entry, string path)
+    private Task<bool> SaveEntryAsync(TabEntry entry, string path) =>
+        Task.FromResult(SaveEntrySync(entry, path));
+
+    /// <summary>同步落盘一个标签；失败时弹提示并返回 false，界面状态与磁盘保持一致。</summary>
+    private bool SaveEntrySync(TabEntry entry, string path)
     {
         // PSS 3.8：落盘的申报由 SRT 完成（FileService → SafeRuntime.File）。
         // 这里不再先申报一次再裸写：申报点重复会让一次保存走两遍裁决，
@@ -343,7 +347,7 @@ public partial class MainWindow : Window
             SetStatus("已保存：" + path);
             RememberRecentFile(path);
             UpdateWindowTitle();
-            return Task.FromResult(true);
+            return true;
         }
         catch (UnauthorizedAccessException ex)
         {
@@ -354,7 +358,7 @@ public partial class MainWindow : Window
                 "DRT 阅读器 · 安全模块",
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
-            return Task.FromResult(false);
+            return false;
         }
         catch (Exception ex)
         {
@@ -364,8 +368,34 @@ public partial class MainWindow : Window
                 "DRT 阅读器",
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
-            return Task.FromResult(false);
+            return false;
         }
+    }
+
+    /// <summary>关闭未保存标签前选择「是=保存」时走的分支：未命名先询问保存路径，再同步保存。</summary>
+    private bool TrySaveEntryInteractive(TabEntry entry)
+    {
+        var path = entry.Model.FilePath;
+        if (string.IsNullOrEmpty(path))
+        {
+            var dialog = new SaveFileDialog
+            {
+                Filter = FileService.Filter,
+                DefaultExt = FileService.DefaultExtension,
+                Title = "保存 PRT 文档",
+                FileName = entry.Model.Title + FileService.DefaultExtension,
+                InitialDirectory = FileService.DirectoryOf(path),
+            };
+
+            if (dialog.ShowDialog(this) != true)
+            {
+                return false;
+            }
+
+            path = dialog.FileName;
+        }
+
+        return SaveEntrySync(entry, path!);
     }
 
     // 不再标 async：读取的申报已收口到 SRT（FileService → SafeRuntime.File.ReadBytes）。
